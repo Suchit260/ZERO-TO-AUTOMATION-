@@ -1,5 +1,11 @@
 # Development log
 
+## Desktop integration
+
+The repository supplied for the desktop conversion was empty. The existing web game was preserved on main at af5e58e before branching. Electron has its own locked dependencies and uses the Vite production assets with a packaged handbook. The application does not start a server. The sandboxed renderer receives a narrow preload bridge. Game code and the Python worker have no direct Node integration.
+
+Development-mode checks passed for isolated offline science imports, native script and campaign file operations, Monaco editing, code execution, stepping, stopping, pause, fullscreen, capture, save on close, restart and backup recovery. The test chooses temporary file paths in place of interactive native file selection. The storage test also rejects unsupported future formats and invalid slots. See [DESKTOP.md](DESKTOP.md) for building and release procedures.
+
 ## Engagement playtest
 
 **Final verification** — The production build passed TypeScript and Vite. All 25 simulation tests passed. All 27 Chrome tests passed in two complementary groups on that same build. The continuous editor playthrough reached free play in 4.0 minutes with the first nine objectives at 1× and accelerated execution afterwards. This time measures scripted execution. A second run from the orbital transition verified all five supplied level-two settlements.

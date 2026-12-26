@@ -6,3 +6,12 @@ playwright-report
 *.log
 *.dat
 .shots
+release/
+electron/out/
+electron/game/
+electron/.cache/
+*.pfx
+*.p12
+*.key
+*.pem
+.env*

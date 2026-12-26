@@ -4,6 +4,8 @@ Program Pip, a small salvage robot, to rebuild a settlement after a crash. The 1
 
 ## Play locally
 
+For the standalone game see [Desktop installation, controls, development and releases](DESKTOP.md). Windows users can choose the x64 setup or portable executable. Both include the offline game and Python runtime. Desktop builds run from the same source as this web version. The web build needs only the root dependencies.
+
 Use a modern desktop browser. The production URL is [http://127.0.0.1:4173/](http://127.0.0.1:4173/). To restart an existing build from this directory, run `npm.cmd run preview -- --port 4173 --strictPort`. Leave that terminal open.
 
 For a clean install, use Node 22.12 or newer and run these commands in PowerShell.

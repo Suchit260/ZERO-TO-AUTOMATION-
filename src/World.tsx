@@ -8,6 +8,10 @@ import { skyBackground, drawSky } from './skyArt'
 import { batchBurst, equipment, machine, speech, waypoint, wildlife } from './islandLife'
 
 type Props = {
+  fps: number
+  particles: boolean
+  quality: string
+  assistance: boolean
   game: Game
   foundry: boolean
   sky: boolean
@@ -202,7 +206,7 @@ export default function World(props: Props) {
         this.update(0, 0)
       }
       update(time: number, dt: number) {
-        if (!this.sprite || !parent.clientWidth) return
+        if (!this.sprite || !parent.clientWidth || document.hidden) return
         const { game: g, zoom, quiet, shake, effect, foundry, sky } = live.current
         const W = parent.clientWidth,
           H = parent.clientHeight,
@@ -267,8 +271,8 @@ export default function World(props: Props) {
           r('#bcffff', a + 2, b + 2, 4, 4)
         })
         if (!quiet) {
-          wildlife(c, t, w, h, this.bg.radius)
-          for (let i = 1; i < 320; i++) {
+          if (live.current.quality === 'Full') wildlife(c, t, w, h, this.bg.radius)
+          for (let i = 1; i < (live.current.quality === 'Full' ? 320 : 65); i++) {
             const a = (i * 47 + Math.floor(t / 350 + i)) % w,
               b = (i * 2137) % h
             const d = this.bg.radius(a, b)
@@ -347,7 +351,7 @@ export default function World(props: Props) {
             machine(c, g, a, b, k, t)
             c.restore()
           }
-        waypoint(c, g, x, y, t)
+        if (live.current.assistance) waypoint(c, g, x, y, t)
         for (const dx of [0, 1])
           for (const dy of [0, 1]) {
             r('#fffca1', bx + dx * 25, by + dy * 31, 8, 2)
@@ -372,7 +376,12 @@ export default function World(props: Props) {
             r(i === 0 ? '#fff389' : '#ffb927', bx + 12 + i, arrow + i, 9 - i * 2)
         }
         if (!quiet && changed && impact && shake) this.cameras.main.shake(90, 0.003)
-        if (!quiet && elapsed < 600 && !['move', 'wait', 'rewind', 'project'].includes(effect.cmd)) {
+        if (
+          live.current.particles &&
+          !quiet &&
+          elapsed < 600 &&
+          !['move', 'wait', 'rewind', 'project'].includes(effect.cmd)
+        ) {
           for (let i = 0; i < 12; i++) {
             const a = i * 2.4,
               s = elapsed / 20
@@ -385,7 +394,7 @@ export default function World(props: Props) {
             )
           }
         }
-        if (!quiet)
+        if (live.current.particles && !quiet)
           for (let i = 0; i < 30; i++) {
             const a = (i * 971 + Math.floor(t / 90)) % w,
               b = (i * 151 + Math.sin(t / 850 + i) * 8) % h
@@ -400,7 +409,7 @@ export default function World(props: Props) {
         c.globalAlpha = dusk * 0.32
         r('#27357f', 0, 0, w, h)
         c.globalAlpha = 1
-        batchBurst(c, g, x, y, time - this.batchAt, quiet)
+        batchBurst(c, g, x, y, time - this.batchAt, quiet || !live.current.particles)
         const first = !g.mode && g.mission === 0
         const crop = at(g)
         const about =
@@ -448,7 +457,7 @@ export default function World(props: Props) {
       pixelArt: true,
       banner: false,
       audio: { noAudio: true },
-      fps: { target: 40, forceSetTimeOut: true },
+      fps: { target: props.fps, forceSetTimeOut: props.fps !== 60, limit: props.fps === 60 ? 60 : 0 },
       input: { mouse: false, touch: false, keyboard: false },
     })
     const click = (ev: MouseEvent) => {
@@ -471,7 +480,7 @@ export default function World(props: Props) {
       engine.destroy(true)
       parent.removeEventListener('click', click)
     }
-  }, [])
+  }, [props.fps])
   const [cursor, point] = useState([0, 0])
   const [focus, show] = useState(false)
   const columns = props.sky ? 11 : props.foundry ? WIDTH : props.game.size

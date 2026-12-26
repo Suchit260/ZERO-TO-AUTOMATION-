@@ -1,0 +1,89 @@
+name: Desktop builds
+on:
+  push:
+    branches: [feature/desktop-app]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, platform: win }
+          - { runner: ubuntu-24.04, platform: linux }
+          - { runner: macos-latest, platform: mac }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            electron/package-lock.json
+      - run: node electron/scripts/version.cjs
+      - run: npm ci
+      - run: npm run desktop:setup
+      - run: npm test
+      - run: npm run desktop:build
+      - name: Exercise desktop runtime offline
+        if: runner.os == 'Windows'
+        run: node --test electron/tests/desktop.test.cjs
+      - name: Package without publishing
+        run: npm --prefix electron run ${{ matrix.platform }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Test packaged Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ZTA_TEST_EXE=(Resolve-Path -LiteralPath 'release/win-unpacked/ZERO TO AUTOMATION.exe').Path
+          node --test electron/tests/desktop.test.cjs
+      - run: node electron/scripts/checksums.cjs ${{ matrix.platform }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zero-to-automation-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.dmg
+            release/SHA256*.txt
+            release/*.blockmap
+            release/latest*.yml
+
+  draft:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: zero-to-automation-*
+          merge-multiple: true
+          path: packages
+      - name: Verify checksums and create a draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        working-directory: packages
+        run: |
+          sha256sum --check SHA256*.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "ZERO TO AUTOMATION $TAG" ./*

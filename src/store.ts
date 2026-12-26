@@ -3,6 +3,7 @@ import { lessons } from './campaign'
 import { freshYard, validateYard } from './yard'
 import { freshSky, validateSky } from './sky'
 import { newSpace, validateSpace } from './space'
+import { desktop, markRecovery } from './desktop'
 function migrate(g: Game) {
   g.mode ??= ''
   g.round ??= 0
@@ -20,14 +21,17 @@ function migrate(g: Game) {
   }
   return g
 }
-const db = new Promise<IDBDatabase>((resolve, reject) => {
-  const req = indexedDB.open('zero-to-automation', 1)
-  req.onupgradeneeded = () => req.result.createObjectStore('campaigns')
-  req.onsuccess = () => resolve(req.result)
-  req.onerror = () => reject(req.error)
-})
+const db = desktop
+  ? undefined
+  : new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('zero-to-automation', 1)
+      req.onupgradeneeded = () => req.result.createObjectStore('campaigns')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
 export async function save(slot: number, g: Game) {
-  const store = (await db).transaction('campaigns', 'readwrite')
+  if (desktop) return desktop.save(slot, JSON.stringify(g))
+  const store = (await db!).transaction('campaigns', 'readwrite')
   store.objectStore('campaigns').put(g, slot)
   return new Promise<void>((resolve, reject) => {
     store.oncomplete = () => resolve()
@@ -35,7 +39,13 @@ export async function save(slot: number, g: Game) {
   })
 }
 export async function load(slot: number) {
-  const req = (await db).transaction('campaigns').objectStore('campaigns').get(slot)
+  if (desktop) {
+    const data = await desktop.load(slot)
+    if (!data) return undefined
+    if (data.recovered) markRecovery()
+    return migrate(JSON.parse(data.json))
+  }
+  const req = (await db!).transaction('campaigns').objectStore('campaigns').get(slot)
   return new Promise<Game | undefined>((resolve, reject) => {
     req.onsuccess = () => resolve(req.result ? migrate(req.result) : undefined)
     req.onerror = () => reject(req.error)
@@ -109,7 +119,13 @@ export function parseSave(raw: string): Game {
     throw Error()
   return g
 }
-export function download(name: string, text: string) {
+export function download(name: string, text: string, project = true) {
+  if (desktop) {
+    void desktop
+      .export(name, text, project)
+      .catch(() => alert('Export failed. Check the file name and destination.'))
+    return
+  }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
   a.download = name
