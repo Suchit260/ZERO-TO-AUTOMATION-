@@ -51,7 +51,7 @@ test(
       const app = await _electron.launch({
         executablePath: exe || require('electron'),
         args: [...(exe ? [] : [base]), '--user-data-dir=' + dir],
-        timeout: 40000,
+        timeout: 65000,
       })
       const page = await app.firstWindow()
       page.setDefaultTimeout(15000)
@@ -233,7 +233,8 @@ test(
     app = null
     fs.writeFileSync(path.join(dir, 'Saves', 'slot-1.json'), 'truncated')
     ;({ app, page } = await launch())
-    await expect(page.getByText('Recovered your last verified backup.')).toBeVisible()
+    await expect(page.locator('.console')).toContainText('Recovered your last verified backup.')
+    await expect(page.getByTitle('wood')).toHaveText('4')
     await app.close()
     app = null
   },

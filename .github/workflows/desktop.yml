@@ -52,7 +52,7 @@ jobs:
         shell: pwsh
         run: |
           $env:ZTA_TEST_EXE=(Resolve-Path -LiteralPath 'release/win-unpacked/ZERO TO AUTOMATION.exe').Path
-          node --test electron/tests/desktop.test.cjs
+          node --test electron/tests/packaged.cjs
       - run: node electron/scripts/checksums.cjs ${{ matrix.platform }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

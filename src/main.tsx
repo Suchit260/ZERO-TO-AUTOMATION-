@@ -471,7 +471,7 @@ function App({ start }: { start: Game }) {
     if (!desktop) return
     void desktop.ready()
     if (prefs.autoCheck && updateInfo?.stage === 'idle') void desktop.updates('check')
-    if (recovered) setBanner('Recovered your last verified backup.')
+    if (recovered) log('Recovered your last verified backup.', 'warn')
   }, [])
   useEffect(() => {
     if (!panel && !minimized && menuPaused.current) {
@@ -817,7 +817,7 @@ function App({ start }: { start: Game }) {
     savedTimer.current = 0
     if (busy) engine.current?.stop()
     try {
-      if (slot !== i || chosen.mode !== game.current.mode)
+      if (desktop || slot !== i || chosen.mode !== game.current.mode)
         await save(saveKey(slot, game.current), game.current)
       if (chosen.mode === 'Boss trials') {
         const prior = await load(saveKey(i, chosen))
@@ -826,7 +826,7 @@ function App({ start }: { start: Game }) {
             chosen.records['boss-' + id] = 1
         })
       }
-      await save(saveKey(i, chosen), chosen)
+      await save(saveKey(i, chosen), chosen, true)
     } catch {
       setNote('Could not write the save. Make sure browser storage is available.')
       return

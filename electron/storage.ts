@@ -145,7 +145,7 @@ export class Storage {
       return null
     })
   }
-  write(slot: number, json: string) {
+  write(slot: number, json: string, replace = false) {
     const file = this.file(slot)
     validateGame(json, slot)
     return this.enqueue(async () => {
@@ -163,6 +163,7 @@ export class Storage {
           const previous = JSON.parse(unpack(old, slot)),
             next = JSON.parse(json)
           if (
+            replace ||
             Date.now() - (this.stamps.get(slot) || 0) > 60000 ||
             next.tick < previous.tick ||
             next.mission !== previous.mission ||

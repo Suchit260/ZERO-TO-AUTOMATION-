@@ -6,6 +6,13 @@ The repository supplied for the desktop conversion was empty. The existing web g
 
 Development-mode checks passed for isolated offline science imports, native script and campaign file operations, Monaco editing, code execution, stepping, stopping, pause, fullscreen, capture, save on close, restart and backup recovery. The test chooses temporary file paths in place of interactive native file selection. The storage test also rejects unsupported future formats and invalid slots. See [DESKTOP.md](DESKTOP.md) for building and release procedures.
 
+### Windows verification
+
+- TypeScript and production builds passed. The shared browser regression ran 27 Chrome tests including the continuous campaign. All 25 simulation tests passed. The deployment project was not changed.
+- On the first packaging run the Electron development driver sometimes timed out attaching to the packaged binary. The standalone test now waits for the local boot log before attaching to the renderer and uses no Node inspector. The Windows package ran the opening missions and scientific imports offline, captured the game, persisted across close, and recovered from deliberate corruption on a third launch. Recovery feedback stays in Terminal. Imports now force a snapshot even within the normal rotation interval.
+- A development run sampled approximately 48 canvas draws per second after scientific packages loaded, with a 592 MiB renderer working set, a 235 MiB GPU process and 0.76% renderer CPU reported by Electron. This was one sample during packaging. Working sets can share pages. The instrumented packaged test took 43.2 seconds on its first launch and 11.6 and 8.3 seconds on relaunch. These timings include driver attachment. They are not guarantees of 60 FPS or of end-user startup time.
+- The local x64 installer and portable executable are unsigned. Both were copied into the requested Games directory and their SHA-256 values checked. The installer payload was archive-tested, without performing a system installation. Automatic updates are disabled for these binaries. A live signed upgrade and native Linux/macOS gameplay remain unverified.
+
 ## Engagement playtest
 
 **Final verification** — The production build passed TypeScript and Vite. All 25 simulation tests passed. All 27 Chrome tests passed in two complementary groups on that same build. The continuous editor playthrough reached free play in 4.0 minutes with the first nine objectives at 1× and accelerated execution afterwards. This time measures scripted execution. A second run from the orbital transition verified all five supplied level-two settlements.

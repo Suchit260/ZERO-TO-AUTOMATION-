@@ -125,7 +125,7 @@ export function connect(win: BrowserWindow, db: Storage) {
     ready = true
   })
   bind('load', (slot) => db.read(slot))
-  bind('save', (slot, raw) => db.write(slot, raw))
+  bind('save', (slot, raw, replace) => db.write(slot, raw, replace === true))
   bind('settings', async (raw) => {
     await db.settings(raw)
     configure(raw)

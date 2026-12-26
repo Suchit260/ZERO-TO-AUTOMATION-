@@ -44,7 +44,7 @@ Use npm in place of npm.cmd on macOS or Linux. The first build needs network acc
 
 - `npm test` runs the game simulation checks. `npm run desktop:test` builds and runs storage and Electron integration tests using temporary data directories.
 - `npm run desktop:build` compiles the shared game and desktop code, generates icons, and stages only game resources and the handbook.
-- `npm run desktop:win` produces both Windows builds. `npm run desktop:portable` produces only the portable executable. On Windows use `$env:ZTA_TEST_EXE=(Resolve-Path -LiteralPath 'release/win-unpacked/ZERO TO AUTOMATION.exe').Path` followed by `node --test electron/tests/desktop.test.cjs` to test a packaged build.
+- `npm run desktop:win` produces both Windows builds. `npm run desktop:portable` produces only the portable executable. On Windows run `node --test electron/tests/packaged.cjs` to exercise the packaged executable under release/win-unpacked. The test uses an isolated temporary user profile.
 - `npm run desktop:linux` builds x64 AppImage and Debian packages. `npm run desktop:mac` builds a DMG for the Mac host architecture. On Linux make an AppImage executable before opening it. For macOS drag the app from the disk image to Applications. Unsigned builds may be blocked by Gatekeeper.
 - All outputs land under release/. Generate local installer checksums with `node electron/scripts/checksums.cjs win` or substitute linux or mac.
 

@@ -4,7 +4,7 @@ declare global {
   interface Window {
     desktop?: {
       load(slot: number): Promise<{ json: string; recovered: boolean } | null>
-      save(slot: number, raw: string): Promise<void>
+      save(slot: number, raw: string, replace: boolean): Promise<void>
       settings(raw: string): Promise<void>
       init(): Promise<{ raw: string; update: UpdateInfo }>
       pick(kind: 'py' | 'json'): Promise<FileResult>

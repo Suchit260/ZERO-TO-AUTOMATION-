@@ -29,8 +29,8 @@ const db = desktop
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
     })
-export async function save(slot: number, g: Game) {
-  if (desktop) return desktop.save(slot, JSON.stringify(g))
+export async function save(slot: number, g: Game, replace = false) {
+  if (desktop) return desktop.save(slot, JSON.stringify(g), replace)
   const store = (await db!).transaction('campaigns', 'readwrite')
   store.objectStore('campaigns').put(g, slot)
   return new Promise<void>((resolve, reject) => {
