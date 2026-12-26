@@ -1,0 +1,144 @@
+.freight button:first-child {
+  margin-right: auto;
+  color: #ffbe7e;
+}
+.hud.freight button {
+  font-size: 15px;
+  min-width: 60px;
+}
+.freight button:nth-child(3) svg {
+  color: #ffcb56;
+}
+.freight button:nth-child(4) svg {
+  color: #8be5b6;
+}
+.tools .coords.botStatus {
+  width: auto;
+  padding: 0 12px;
+  gap: 13px;
+  text-transform: capitalize;
+  height: 37px;
+}
+.tools .switchSite {
+  width: auto;
+  padding: 0 12px;
+  color: #ffbd64;
+  font-size: 13px;
+}
+.pathBar {
+  display: grid;
+  grid-template-columns: 110px 1fr 30px;
+  align-items: center;
+  font: 13px var(--mono);
+  margin: 10px 0;
+  gap: 10px;
+}
+.pathBar div {
+  height: 10px;
+  border-radius: 3px;
+  background: #303849;
+  overflow: hidden;
+}
+.pathBar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.pathBar:first-of-type i,
+.pathBar:nth-child(2n) i {
+  background: #66dbb8;
+}
+.modal[aria-label='Foundry report'] details {
+  margin-top: 16px;
+}
+@container (max-width:500px) {
+  .tools .coords.botStatus {
+    padding: 0 5px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .tools .switchSite {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .tools:has(.switchSite) {
+    gap: 4px;
+  }
+  .tools:has(.switchSite) button:not(.switchSite, .botStatus) {
+    width: 28px;
+  }
+  .hud.freight button:not(.energy) {
+    font-size: 13px;
+    padding: 0 7px;
+    min-width: 46px;
+    gap: 5px;
+  }
+}
+article {
+  container-type: inline-size;
+}
+.lab .algos,
+.lab .legend {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.lab .algos button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 9px 5px;
+  border: 1px solid #455066;
+  gap: 3px;
+}
+.lab .algos button[aria-pressed='true'] {
+  background: #35302e;
+  border-color: #ffb460;
+  color: #ffc478;
+}
+.lab .algos span,
+.lab .legend {
+  font: 12px var(--mono);
+}
+.lab .routeGrid {
+  margin: 18px auto 10px;
+  max-width: 340px;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+}
+.routeGrid > div {
+  display: grid;
+  place-items: center;
+  background: #273143;
+  aspect-ratio: 1.2;
+  font: 600 12px var(--mono);
+  border-radius: 3px;
+}
+.routeGrid .wall {
+  background: repeating-linear-gradient(-45deg, #101624 0 5px, #202737 5px 9px);
+}
+.routeGrid .seen,
+.legend span:first-child {
+  background: #286391;
+}
+.routeGrid .pending,
+.legend span:nth-child(2) {
+  background: #308971;
+}
+.routeGrid .route,
+.routeGrid .checking,
+.legend span:last-child {
+  color: #241905;
+  background: #ffb157;
+}
+.legend span {
+  padding: 3px 7px;
+  border-radius: 3px;
+}
+.lab input {
+  flex: 1;
+}
+.lab .algos {
+  margin-bottom: 12px;
+}

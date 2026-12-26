@@ -1,0 +1,39 @@
+{
+  "name": "zero-to-automation",
+  "version": "1.0.0",
+  "description": "Rebuild an island settlement by programming Pip in Python.",
+  "private": true,
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "vite",
+    "build": "tsc && vite build && node cache.mjs",
+    "preview": "vite preview",
+    "e2e": "playwright test",
+    "format": "prettier --write src tests public/runtime.js vite.config.ts playwright.config.ts cache.mjs index.html"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/space-grotesk": "^6.0.0",
+    "lucide-react": "^1.96.0",
+    "monaco-editor": "^0.52.2",
+    "phaser": "3.90",
+    "pyodide": "^0.27.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

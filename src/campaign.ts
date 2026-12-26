@@ -1,0 +1,337 @@
+import { at, type Game } from './sim'
+import { yardAPI, yardLessons } from './yardLessons'
+import { skyAPI, skyLessons } from './skyLessons'
+import { operations } from './operations'
+import { modeLesson } from './modes'
+import { shipyard, fields, network, orbitAPI } from './spaceLessons'
+import { prepareField, spaceStart } from './space'
+export type Lesson = [
+  title: string,
+  goal: string,
+  test: (g: Game) => boolean,
+  why: string,
+  concept: string,
+  plan: string,
+  pseudo: string,
+  partial: string,
+]
+const count = (g: Game, key: string) => g.counts[key] || 0
+export const lessons: Lesson[] = [
+  [
+    'First Steps',
+    'Move Pip one tile east.',
+    (g) => g.x === 3 && g.y === 2,
+    'Pip needs to reach the tree just to the right of the landing site.',
+    'Calling a function runs a command. Text inside quotes is called a string.',
+    'Start at (2, 2). East means right. Run the example once. If you moved past it, return to (3, 2).',
+    'MOVE one square RIGHT',
+    'move("___")',
+  ],
+  [
+    'Timber!',
+    'Collect wood from a tree.',
+    (g) => g.total.wood >= 4,
+    'We need timber to upgrade the tracks. Stand on any pine.',
+    'A function with no inputs still needs both parentheses.',
+    'Replace the old program. If Pip is already on a tree, skip movement. Call collect.',
+    'IF standing on tree → COLLECT',
+    'coll___()',
+  ],
+  [
+    'Into the Stone',
+    'Mine the grey rock south of the tree.',
+    (g) => g.total.stone > 0,
+    'Stone shields the electronics from storms. Any grey deposit works.',
+    'Python runs lines from top to bottom.',
+    'Check your position. From (3, 2), go down one tile to (3, 3). Then mine.',
+    'MOVE south → MINE',
+    'move("___")\nmi__()',
+  ],
+  [
+    'Golden Harvest',
+    'Harvest a patch of ripe wheat.',
+    (g) => g.total.wheat > 0,
+    'Recover seeds for a permanent farm. The golden patch is at (2, 3).',
+    'A sequence of commands is a program. A # starts a comment.',
+    'From the rock at (3, 3), head left. Harvest on the golden tile.',
+    'MOVE west → HARVEST',
+    '# Pick the crop\nmove("___")\nharv___()',
+  ],
+  [
+    'Put Down Roots',
+    'Plant wheat on an empty tile.',
+    (g) => count(g, 'plant') > 0,
+    'Replant the bare soil. Your seed supply is unlimited.',
+    'Variables give a name to a value. Use = to store a string.',
+    'Store the crop name in a variable. Pass that variable to plant.',
+    'SET crop to wheat → PLANT crop',
+    'crop = "_____"\nplant(___)',
+  ],
+  [
+    'Rain Maker',
+    'Water a seedling.',
+    (g) => count(g, 'water') > 0,
+    'Water makes roots grow. A seedling looks like two small green leaves.',
+    'Commands change state. A sensor reads it without spending a tick.',
+    'Stand on a seedling. Water it and print is_watered(). If it grew already, plant another.',
+    'WATER → DISPLAY wet status',
+    'water()\nprint(is_wa____())',
+  ],
+  [
+    'Second Helping',
+    'Harvest another ripe crop.',
+    (g) => g.total.wheat >= 4,
+    'Prove the farm can feed us twice. Wet seeds ripen after three ticks including watering.',
+    'Use wait() to advance one tick. print() displays a value.',
+    'If the seed is wet, wait twice. Check is_ready() and harvest the gold.',
+    'WAIT → WAIT → HARVEST',
+    'wait()\n____()\nhar____()',
+  ],
+  [
+    'Power Up',
+    'Recharge Pip with code.',
+    (g) => count(g, 'charge') > 0,
+    'The solar pack can restore power anywhere.',
+    'Subtract two readings to measure a change.',
+    'Save get_energy() in a variable. Charge. Print the difference.',
+    'READ battery → CHARGE → DISPLAY gain',
+    'before = get_energy()\nch____()\nprint(get_energy() - before)',
+  ],
+  [
+    'Field Retrofit',
+    'Install any upgrade in Upgrades.',
+    (g) => g.mods.length > 0,
+    'Fit a tool for mobility, energy, mining or farming.',
+    'A dictionary links names to values. get_inventory() returns one.',
+    'Read your stock or open Inventory. Select an affordable upgrade in the top bar.',
+    'CHECK materials → INSTALL upgrade',
+    'bag = get_inventory()\nprint(bag["____"])',
+  ],
+  [
+    'Echo in the Valley',
+    'Scan for buried technology.',
+    (g) => g.scanned,
+    'A faint pulse is coming from beneath the grass.',
+    'A function can return data. Store the map returned by scan().',
+    'Call scan once. Print the map. Look for ruin near the north shore.',
+    'STORE scan result → PRINT map',
+    'terrain = sc__()\nprint(____)',
+  ],
+  [
+    'Rock Solid',
+    'Gather 12 stone in total.',
+    (g) => g.total.stone >= 12,
+    'The ancient relay needs reinforced supports. Mine one rock several times.',
+    'A for loop repeats its indented lines. range(3) supplies 0, 1, 2.',
+    'Move onto a rock. Repeat mine three or more times. Only indent the line you want repeated.',
+    'REPEAT 3 times → MINE',
+    'for i in range(__):\n    mi__()',
+  ],
+  [
+    'Signal Restored',
+    'Repair the relay with 2 stone.',
+    (g) => g.repaired,
+    'Power the blue ruins to decode a map of the coast.',
+    'Comparisons return True or False. if runs a block only when its condition is true.',
+    'Run scan() for the coordinates. Navigate to the relay. Check the tile and repair.',
+    'IF tile equals ruin → REPAIR',
+    'if get_tile() == "____":\n    rep___()',
+  ],
+  [
+    'A Place to Stay',
+    'Build a home on grass or soil.',
+    (g) => g.built.includes('home'),
+    'Give the stranded engineer shelter. Gather 2 wood and 2 stone.',
+    'Combine checks with and. Both sides must be true.',
+    'Find a free tile. Check wood and stone in your inventory. Build home.',
+    'IF empty AND stocked → BUILD home',
+    'if is_empty() and get_inventory()["wood"] >= __:\n    build("____")',
+  ],
+  [
+    'Market Garden',
+    'Have three ripe fields at once.',
+    (g) => g.tiles.filter((t) => t.kind === 'wheat').length >= 3,
+    'Create a food reserve. Leave three golden fields standing.',
+    'Define a reusable block with def. Call it from a loop.',
+    'Find three empty spaces. Write a function to plant and water. Repeat on each tile and wait for growth.',
+    'DEFINE sow → REPEAT sow and move → WAIT twice',
+    'def sow():\n    plant("_____")\n    _____()\n\nsow()',
+  ],
+  [
+    'Beyond the Shore',
+    'Install the survey beacon in Upgrades.',
+    (g) => g.size === 7,
+    'Expand the landing zone to 7 × 7. Supply 4 wood, 4 stone and 2 wheat.',
+    'An automation combines sensing, decisions and actions.',
+    'Inspect your inventory. Harvest a field if needed, gather wood and stone, then install the beacon.',
+    'WHILE short → GATHER missing stock → INSTALL',
+    'stock = get_inventory()\nif stock["wheat"] < __ and is_ready():\n    _______()',
+  ],
+  [
+    'Copper Rush',
+    'Mine 6 ore in total.',
+    (g) => g.total.ore >= 6,
+    'New copper lies at (5, 2). Feed the foundry.',
+    'A while loop repeats until a condition becomes false.',
+    'Go to the deposit. While short on ore, mine. Keep the condition changing.',
+    'WHILE ore below target → MINE',
+    'while get_inventory()["ore"] < __:\n    ____()',
+  ],
+  [
+    'Hot Metal',
+    'Build a furnace and craft 2 plates.',
+    (g) => g.total.plate >= 2,
+    'Transform copper into conductive plates. A furnace costs 4 stone.',
+    'Use parameters to customize repeated steps.',
+    'Build on grass. Stay there and craft plate twice, using 2 ore each.',
+    'BUILD furnace → REPEAT craft plate',
+    'def process(item):\n    craft(____)\nprocess("_____")',
+  ],
+  [
+    'Daily Bread',
+    'Build a mill and bake bread.',
+    (g) => g.total.bread >= 1,
+    'A mill costs 3 wood. Two wheat make a loaf.',
+    'Functions can return calculated values.',
+    'Check available wheat. Build a mill on open ground and craft bread there.',
+    'CALCULATE possible loaves → BUILD → CRAFT',
+    'def loaves():\n    return get_inventory()["wheat"] // __\nif loaves():\n    craft("_____")',
+  ],
+  [
+    'Hands Free',
+    'Install the factory link and make a product automatically.',
+    (g) => count(g, 'automated') > 0,
+    'Connect the mill and furnace so they run every six ticks.',
+    'A periodic job runs whenever tick % 6 equals zero.',
+    'Install the link. Keep 2 ore or 2 wheat available. Wait six times.',
+    'SUPPLY one machine → ADVANCE six ticks',
+    'for tick in range(__):\n    ____()',
+  ],
+  [
+    'Closed Circuit',
+    'Produce 5 plates and 4 bread in total.',
+    (g) => g.total.plate >= 5 && g.total.bread >= 4,
+    'Keep the settlement running. The mill and furnace share one stockpile.',
+    'A controller checks stocks and decides what to replenish.',
+    'Combine functions to harvest and replant, collect ore and advance time. Watch production in Inventory.',
+    'REPEAT → CHECK stock → REFILL → PROCESS',
+    'def supply():\n    if is_ready():\n        ____()\n        plant("_____")',
+  ],
+  [
+    'Grain Reserve',
+    'Pause the mill and keep 4 wheat in stock.',
+    (g) => !g.plant.mill && g.bag.wheat >= 4,
+    'The mill eats the wheat you need for research. Pause its line before harvesting.',
+    'A dictionary lets you look up a value by name. Use comparisons to decide when to stop.',
+    'Use pause_line on the mill. On a field, harvest, replant and water. Wait until ripe and repeat until the stock reaches four.',
+    'PAUSE mill → WHILE wheat below 4 → GROW and HARVEST',
+    'pause_line("____")\nwhile get_inventory()["wheat"] < __:\n    # Tend one field here\n    ____()',
+  ],
+  [
+    'Seed Library',
+    'Replant two fields in one automatic cycle.',
+    (g) => g.plant.history.some((r) => r.grain >= 4),
+    'Open Upgrades and install Mist nozzle, then Seed bank. Each ripe field gives two wheat.',
+    'A parameter changes how many times a helper repeats its work.',
+    'Plant two fields. The nozzle waters each one. Wait for both to ripen, then let the seed bank run. Inspect the harvest in Inventory.',
+    'DEFINE tend(count) → PLANT a row → WAIT for a cycle',
+    'def tend(count):\n    for i in range(____):\n        if is_empty():\n            plant("_____")\n        if i + 1 < count:\n            move("____")',
+  ],
+  [
+    'Deep Seam',
+    'Have the quarry rig produce ore.',
+    (g) => g.plant.history.some((r) => r.ore > 0),
+    'Install Diamond bit and Quarry rig. A working rig adds two ore each cycle.',
+    'A return value lets a function send an answer back to the line that called it.',
+    'Collect the materials listed in Upgrades. Install both upgrades. Read next from get_production() and pass that many ticks.',
+    'READ ticks until cycle → REPEAT wait',
+    'def remaining():\n    return get_production()["____"]\nfor _ in range(remaining()):\n    ____()',
+  ],
+  [
+    'Steady State',
+    'Run both supply chains for 3 cycles in a row.',
+    (g) => g.plant.streak >= 3,
+    'The seed bank, quarry, mill and furnace must all produce in each of three consecutive cycles.',
+    'A while loop can stop as soon as a measurement reaches its target.',
+    'Use start_line on both machines. Keep a planted field. Check the streak in Inventory. Advance time while it is below three.',
+    'FOR each line → START it → WHILE streak below 3 → WAIT',
+    'for line in ["mill","_____"]:\n    start_line(____)\nwhile get_production()["streak"] < __:\n    ____()',
+  ],
+  [
+    'Across the Strait',
+    'Ship 3 bread and 3 plates with ship().',
+    (g) => !!g.counts.ship,
+    'An old factory across the water is waiting for construction supplies.',
+    'A function can combine two tests with and to decide when to dispatch a batch.',
+    'Read stock. Compare both products with the order. Wait until the order is ready and call ship once.',
+    'UNTIL both items ready → WAIT → SHIP',
+    'def ready():\n    stock = get_inventory()\n    return stock["bread"] >= 3 and stock["____"] >= __\nif ready():\n    ____()',
+  ],
+  ...yardLessons,
+  ...skyLessons,
+  ...operations,
+  ...shipyard,
+  ...fields,
+  ...network,
+]
+export const api: Record<string, string> = {
+  move: '("east")|Move one tile. Use north ↑, south ↓, east → or west ←. You can stand on resources.',
+  collect: '()|Gather 4 wood on a tree. Trees regrow after 5 more actions.',
+  mine: '()|Extract 3 stone or ore on a deposit. Costs 3 energy.',
+  harvest: '()|Collect 2 wheat from a ripe field.',
+  plant: '("wheat")|Plant a free seed on grass or soil.',
+  water: '()|Water a seedling. Wait two more ticks to ripen.',
+  wait: '()|Pass one tick for free. Time advances only on actions.',
+  charge: '()|Restore full energy anywhere for free.',
+  dig: '()|Turn grass into soil.',
+  scan: '()|Reveal the relay and return a map.',
+  repair: '()|Restore the relay on its tile for 2 stone.',
+  build:
+    '("home")|Home costs 2 wood + 2 stone. After expansion, mill costs 3 wood and furnace costs 4 stone. One of each.',
+  craft: '("plate")|At a furnace, 2 ore → plate. At a mill, 2 wheat → bread.',
+  get_position: '()|Return (x, y). Top left is (0, 0). East adds 1 to x, south adds 1 to y.',
+  get_map: '()|A list of rows. Read a tile with get_map()[y][x].',
+  get_tile: '()|Name of the current tile. Try print(get_tile()).',
+  get_resource: '()|Current resource name or None.',
+  get_energy: '()|Remaining battery.',
+  get_inventory: '()|A copy of your stock dictionary.',
+  is_ready: '()|True on ripe wheat.',
+  is_empty: '()|True on grass or soil without a regrowing stump.',
+  is_watered: '()|True on wet seedlings.',
+  is_blocked: '("north")|True if moving this way would leave the map.',
+  get_distance: '()|Number of steps back to (2, 2).',
+  get_weather: '()|Returns sunny or rain. Rain waters seeds.',
+  pause_line: '("mill")|Pause automatic processing at the mill or furnace. Gathering continues.',
+  start_line: '("mill")|Enable the mill or furnace. Each consumes two units of input per cycle.',
+  get_production:
+    '()|Read next (ticks), mill and furnace (enabled), streak (fully supplied cycles) and history (last 12 batches). Each batch has tick, grain, ore, bread and plate.',
+  ship: '()|Deliver 3 plates and 3 bread to the foundry during Across the Strait.',
+  ...yardAPI,
+  ...skyAPI,
+  ...orbitAPI,
+}
+export function evaluate(g: Game) {
+  if (!g.done && (g.mode ? modeLesson(g) : lessons[g.mission])?.[2](g)) {
+    g.done = true
+    g.best[g.mission] = g.tick - g.snapshot
+    g.xp += 50
+    return true
+  }
+  return false
+}
+export function advance(g: Game) {
+  if (!g.done) return
+  g.mission++
+  if (g.mission >= spaceStart) prepareField(g.space, g.mission, g.seed)
+  g.done = false
+  g.snapshot = g.tick
+  evaluate(g)
+}
+export function describe(g: Game) {
+  const t = at(g)
+  return t.kind === 'seed'
+    ? t.wet
+      ? 'Wet • ' + (3 - (t.growth || 0)) + ' ticks left'
+      : 'Dry seedling'
+    : t.kind
+}

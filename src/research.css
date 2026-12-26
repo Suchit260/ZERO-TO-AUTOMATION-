@@ -1,0 +1,155 @@
+.modal[aria-label='Upgrades'] {
+  width: min(94vw, 665px);
+  max-height: 95dvh;
+}
+.research-caption,
+.lineState,
+.materials,
+.materials span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.research-caption {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.research {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  background-color: #111722;
+  background-image: radial-gradient(#394051 1px, transparent 1px);
+  background-size: 13px 13px;
+  border: 1px solid #374457;
+  height: clamp(252px, 38vh, 348px);
+  border-radius: 10px;
+}
+.research > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.research button,
+.relay {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  background: #202b3d;
+  border: 1px solid #526079;
+  color: #d2ddef;
+  width: 82%;
+  height: 76%;
+  flex-direction: column;
+  gap: 6px;
+  white-space: normal;
+  font: 600 14px 'Space Grotesk';
+  line-height: 1.05;
+  padding: 4px;
+}
+.research button svg:first-child {
+  width: 21px;
+  height: 21px;
+}
+.research button svg:last-child:not(:first-child) {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+}
+.research .installed {
+  background: #133333;
+  border-color: #39896c;
+  color: #7ae5b8;
+}
+.research .available {
+  background: #313040;
+  color: #ffcb7d;
+  border-color: #be7d40;
+}
+.research .blocked {
+  background: #18212f;
+  color: #95a2b8;
+  border-color: #35455a;
+}
+.research button[aria-pressed='true'] {
+  outline: 2px solid #ff9b38;
+  outline-offset: 2px;
+}
+.relay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111722;
+  color: #9ba9bc;
+  font: 12px var(--mono);
+  border: none;
+  text-align: center;
+  width: 66%;
+}
+.researchInfo {
+  padding-top: 12px;
+}
+.materials {
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font: 13px var(--mono);
+}
+.materials span {
+  gap: 6px;
+}
+.body .dependency {
+  color: #ffc376;
+  margin: 5px 0;
+}
+.batches {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.lineState {
+  font-size: 14px;
+  margin-bottom: 7px;
+  text-transform: capitalize;
+}
+.lineState small {
+  margin-left: auto;
+  text-transform: none;
+}
+.chart {
+  margin: 14px 0 8px;
+}
+.chart > div {
+  display: grid;
+  grid-template-columns: 55px repeat(12, 1fr);
+  gap: 3px;
+  font: 12px var(--mono);
+  margin: 3px 0;
+  align-items: center;
+}
+.chart span {
+  text-align: center;
+  padding: 5px 0;
+  border-radius: 3px;
+  background: #283345;
+  color: #8997ab;
+}
+.chart .produced {
+  background: #14413d;
+  color: #97f9c5;
+}
+@media (max-width: 510px) {
+  .research button {
+    font-size: 12px;
+  }
+  .research button svg:last-child:not(:first-child) {
+    right: 2px;
+    top: 2px;
+    width: 10px;
+  }
+  .modal[aria-label='Upgrades'] .body {
+    padding: 10px;
+  }
+}

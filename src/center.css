@@ -1,0 +1,106 @@
+.center {
+  position: absolute;
+  inset: 0 0 calc(var(--bottom) + var(--edge) + 12px);
+  overflow: auto;
+  padding: var(--edge);
+  background: linear-gradient(135deg, #17263a, #151c30);
+  color: #eef4ff;
+}
+article:has(.center) {
+  background: #151c30;
+}
+.centerHead,
+.systems,
+.systems > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.centerHead {
+  font-size: 19px;
+  font-weight: 700;
+}
+.centerHead svg,
+.center h3,
+.center .target b {
+  color: var(--gold);
+}
+.centerHead small {
+  margin-left: auto;
+}
+.center small,
+.systems {
+  font: 12px var(--mono);
+  color: #afc2da;
+}
+.systems {
+  margin: 15px 0;
+  flex-wrap: wrap;
+}
+.systems > div {
+  padding: 5px 9px;
+  background: #101826;
+  border: 1px solid #3c485a;
+  border-radius: 6px;
+}
+.systems .current {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.systems .online {
+  color: #66ecab;
+  border-color: #30785a;
+}
+.systems i {
+  height: 7px;
+  width: 7px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.workCard {
+  background: #101827;
+  border: 1px solid #415067;
+  border-radius: 10px;
+  padding: 18px;
+}
+.workCard h3 {
+  font: 600 17px var(--mono);
+  margin: 16px 0 8px;
+}
+.workCard p {
+  color: #ccd6e8;
+  line-height: 1.45;
+  font-size: 15px;
+  margin: 8px 0;
+}
+.workCard pre {
+  font: 14px/1.55 var(--mono);
+  color: #99efce;
+  background: #0c1320;
+  border-radius: 5px;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workCard .target {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.workCard button {
+  padding: 8px 12px;
+}
+@container (max-width:560px) {
+  .systems {
+    gap: 4px;
+  }
+  .systems > div {
+    padding: 3px 5px;
+    gap: 4px;
+  }
+  .workCard {
+    padding: 12px;
+  }
+  .workCard pre {
+    font-size: 12px;
+  }
+}

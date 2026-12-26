@@ -1,0 +1,268 @@
+header .horizon {
+  color: #9ee3d7;
+  gap: 8px;
+  font: 600 13px var(--mono);
+  white-space: nowrap;
+  padding: 6px;
+}
+.horizon svg {
+  color: #ffbf6b;
+}
+@media (max-width: 1200px) {
+  header .horizon {
+    display: none;
+  }
+}
+.mission.done {
+  animation: earned 0.4s ease-out;
+}
+@keyframes earned {
+  0% {
+    box-shadow: 0 0 32px #6fffc680;
+    transform: translateY(3px);
+  }
+}
+.mission.done .flag {
+  animation: stamp 0.42s ease;
+}
+@keyframes stamp {
+  40% {
+    transform: rotate(-8deg) scale(1.13);
+  }
+}
+.hud:has(.factoryPulse) {
+  gap: 6px;
+}
+.hud button.factoryPulse:not(.energy) {
+  margin-left: auto;
+  padding: 5px 9px;
+  min-width: 100px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 5px;
+  row-gap: 4px;
+  align-content: center;
+  max-width: 225px;
+  font: 600 12px var(--mono);
+  text-align: left;
+}
+.factoryPulse span {
+  display: flex;
+  align-items: center;
+  color: #a3f3d0;
+  white-space: nowrap;
+  gap: 1px;
+}
+.factoryPulse > span {
+  gap: 5px;
+  animation: yieldFlash 0.52s ease-out;
+}
+.replays {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+}
+.replays button {
+  padding: 6px 2px;
+  background: #172536;
+  color: #cde7ee;
+  border: 1px solid #354960;
+  border-radius: 4px;
+  justify-content: center;
+  font: 600 14px var(--mono);
+}
+.replays .starred {
+  color: #ffd567;
+  background: #372e1c;
+  border-color: #967639;
+}
+.replays button:hover {
+  border-color: #89ffda;
+  color: #89ffda;
+}
+@container (max-width:570px) {
+  .hud:has(.factoryPulse) button:nth-child(4) {
+    display: none;
+  }
+  .hud button.factoryPulse:not(.energy) {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .factoryPulse > span {
+    gap: 2px;
+  }
+}
+@container (max-width:450px) {
+  .hud:has(.factoryPulse) button:nth-child(3) {
+    display: none;
+  }
+}
+@container (max-width:365px) {
+  .hud:has(.factoryPulse) button:nth-child(2) {
+    display: none;
+  }
+}
+.factoryPulse b {
+  color: #ffd289;
+}
+.factoryPulse i {
+  display: flex;
+  gap: 3px;
+  grid-column: 1/-1;
+}
+.factoryPulse em {
+  flex: 1;
+  height: 5px;
+  background: #33485a;
+  border-radius: 1px;
+}
+.factoryPulse .lit {
+  background: #5ee6b8;
+  box-shadow: 0 0 7px #35ffb74a;
+}
+@keyframes yieldFlash {
+  from {
+    color: #fff;
+    text-shadow: 0 0 10px #a4ffd0;
+  }
+}
+@container (max-width:665px) {
+  .hud:has(.factoryPulse) button:not(.energy, .factoryPulse) {
+    min-width: 50px;
+    font-size: 13px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .hud:has(.factoryPulse) .factoryPulse {
+    min-width: 75px;
+    font-size: 11px;
+  }
+  .callSign {
+    display: none;
+  }
+}
+@container (max-width:490px) {
+  .hud:has(.factoryPulse) button:nth-child(4) {
+    display: none;
+  }
+  .hud:has(.factoryPulse) button img {
+    max-width: 19px;
+    object-fit: contain;
+  }
+  .hud:has(.factoryPulse) .energy em {
+    display: none;
+  }
+  .orbit .orbRow button {
+    gap: 1px;
+    padding: 6px 4px;
+  }
+  .orbit .orbRow svg:not(.sector svg) {
+    width: 13px;
+  }
+}
+.kitFlash {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #8cffd1;
+  background: #102632;
+  border: 1px solid #71ffc3;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font: 600 14px var(--mono);
+  box-shadow: 0 5px 15px #13333566;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: kitIn 0.36s ease-out;
+}
+@keyframes kitIn {
+  from {
+    transform: translate(-50%, -12px);
+    opacity: 0.1;
+  }
+}
+.paneTabs button.undoRun {
+  order: 1;
+  color: #ffbe78;
+  gap: 4px;
+  font-size: 12px;
+  padding: 0 5px;
+}
+.paneTabs .undoRun:after {
+  display: none;
+}
+@media (max-width: 1200px) {
+  .undoRun span {
+    display: none;
+  }
+}
+aside:has(.undoRun) .paneTabs {
+  gap: 1px;
+}
+aside:has(.undoRun) .paneTabs button {
+  padding: 0 6px;
+}
+aside:has(.undoRun) .paneTabs button:not(.undoRun):nth-child(-n + 4) {
+  border-radius: 0;
+  position: relative;
+  height: 100%;
+}
+.console .retryPrompt,
+.workCard .retryPrompt {
+  color: #ffd28d;
+}
+.console button.projectPrize {
+  color: #83f1c0;
+  border: 1px solid #338665;
+  border-radius: 5px;
+  padding: 6px 10px;
+  margin: 5px 0;
+  gap: 6px;
+  font: 13px var(--mono);
+}
+.caseTrack {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+}
+.caseTrack i {
+  height: 5px;
+  background: #364760;
+  flex: 1;
+  border-radius: 2px;
+}
+.caseTrack .pass {
+  background: #61edb4;
+  box-shadow: 0 0 8px #61edb455;
+}
+.caseTrack .miss {
+  background: #ffa660;
+}
+.workCard summary {
+  font-size: 14px;
+  color: #fbc174;
+  margin: 10px 0;
+}
+.orbit .orbRow .sector {
+  color: #78edca;
+  border-color: #377866;
+}
+.orbit .sector[aria-pressed='true'] {
+  background: #184b49;
+}
+.orbit .orbRow button:disabled {
+  opacity: 0.52;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kitFlash,
+  .factoryPulse > span,
+  .mission.done,
+  .mission.done .flag {
+    animation: none;
+  }
+}
