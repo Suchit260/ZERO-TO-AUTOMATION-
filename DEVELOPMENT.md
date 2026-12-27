@@ -1,5 +1,33 @@
 # Development log
 
+## Windows 1.0.1
+
+The 1.0.0 default per-user install inherited AppContainer entries that prevented Electron's sandbox from reading its own files. Setup now grants the Windows ALL APPLICATION PACKAGES group inheritable read/execute rights only on the default per-user game directory. A setup error stops the installer if the grant fails. The Windows workflow runs the actual installer, checks the directory, executable, ICU data and app archive permissions, then runs the installed binary in isolated profiles.
+
+On the test laptop, three accelerated 1.0.0 launches reported four unexpected GPU exits in total. Three comparable launches with acceleration disabled reported zero. Windows now defaults to software rendering before Electron becomes ready. The View menu supports opting in to acceleration. An accelerated session consumes the preference at startup and restores it on clean exit only if the GPU stayed healthy. macOS and Linux keep their existing graphics settings.
+
+Upgrading to the default location preserved the save hashes and parent directory permissions. Both shortcuts pointed to the upgraded executable. Seven offline 1.0.1 launches reported no GPU failures. The checks included three launches with a deliberate damaged test save, then a second recovery run and a playthrough of the mode selectors, editor, interruption, science imports, SQL, fullscreen and world movement. The three desktop tests exercise the recovery policy, native storage and development-mode controls. The 25 simulation tests passed. The development test checks the active script before exporting after a run where the wrong tab was saved.
+
+The 1.0.1 portable executable launched directly from Games, ran the opening command offline, saved and closed with exit code 0. The development suite also toggled the native acceleration menu, simulated a GPU failure notification and verified the next session would use software. Two subsequent script export tests selected and saved the expected file.
+
+### Earlier desktop distribution checks
+
+Windows and Linux uploaded installers and checksums for 680ea34. Windows passed both offline launch suites. GitHub cancelled the macOS job before checkout because it could not allocate a hosted ARM runner. The workflow now requests an Intel Mac and builds a universal DMG for both architectures. Packaging checks are separate from gameplay tests on a physical Mac.
+
+## Desktop integration
+
+The repository supplied for the desktop conversion was empty. The existing web game was preserved on main at af5e58e before branching. Electron has its own locked dependencies and uses the Vite production assets with a packaged handbook. The application does not start a server. The sandboxed renderer receives a narrow preload bridge. Game code and the Python worker have no direct Node integration.
+
+Development-mode checks passed for isolated offline science imports, native script and campaign file operations, Monaco editing, code execution, stepping, stopping, pause, fullscreen, capture, save on close, restart and backup recovery. The test chooses temporary file paths in place of interactive native file selection. The storage test also rejects unsupported future formats and invalid slots. See [DESKTOP.md](DESKTOP.md) for building and release procedures.
+
+### Windows verification
+
+- TypeScript and production builds passed. The shared browser regression ran 27 Chrome tests including the continuous campaign. All 25 simulation tests passed. The deployment project was not changed.
+- On the first packaging run the Electron development driver sometimes timed out attaching to the packaged binary. The standalone test now waits for the local boot log before attaching to the renderer and uses no Node inspector. The Windows package ran the opening missions and scientific imports offline, captured the game, persisted across close, and recovered from deliberate corruption on a third launch. Recovery feedback stays in Terminal. Imports now force a snapshot even within the normal rotation interval.
+- A development run sampled approximately 48 canvas draws per second after scientific packages loaded, with a 592 MiB renderer working set, a 235 MiB GPU process and 0.76% renderer CPU reported by Electron. This was one sample during packaging. Working sets can share pages. The instrumented packaged test took 43.2 seconds on its first launch and 11.6 and 8.3 seconds on relaunch. These timings include driver attachment. They are not guarantees of 60 FPS or of end-user startup time.
+- The local x64 installer and portable executable are unsigned. Both were copied into the requested Games directory and their SHA-256 values checked. The installer payload was archive-tested, without performing a system installation. Automatic updates are disabled for these binaries. A live signed upgrade and native Linux/macOS gameplay remain unverified.
+- The portable executable launched directly from Desktop/Games with a temporary profile, wrote a 25-tile starting save and exited with code 0. The app.asar extracted from setup matched the independently tested Windows app byte for byte. The development suite now lets Playwright find the nested Electron dependency so it synchronizes with the ready event on each of three launches. All three passed locally after this change.
+
 ## Engagement playtest
 
 **Final verification** — The production build passed TypeScript and Vite. All 25 simulation tests passed. All 27 Chrome tests passed in two complementary groups on that same build. The continuous editor playthrough reached free play in 4.0 minutes with the first nine objectives at 1× and accelerated execution afterwards. This time measures scripted execution. A second run from the orbital transition verified all five supplied level-two settlements.

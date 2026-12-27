@@ -1,0 +1,25 @@
+{
+  "name": "zero-to-automation",
+  "productName": "ZERO TO AUTOMATION",
+  "version": "1.0.1",
+  "description": "Program a salvage robot in Python and build five self-sustaining colonies.",
+  "author": "Suchit260",
+  "private": true,
+  "license": "ISC",
+  "main": "out/main.js",
+  "scripts": {
+    "start":"electron .",
+    "win":"electron-builder --config builder.cjs --win nsis portable --x64 --publish never",
+    "portable":"electron-builder --config builder.cjs --win portable --x64 --publish never",
+    "linux":"electron-builder --config builder.cjs --linux AppImage deb --x64 --publish never",
+    "mac":"electron-builder --config builder.cjs --mac dmg --universal --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "sharp": "^0.34.5"
+  }
+}

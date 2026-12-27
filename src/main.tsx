@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useReducer, type ReactNode } from 'react'
+import { desktop, desktopDefaults, restoreDesktop, updateInfo, recovered, ocean } from './desktop'
+import { DesktopSettings } from './DesktopOptions'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -108,6 +110,7 @@ import {
 const pad = (v: number) => String(v).padStart(2, '0')
 const fieldFiles = ['survey', 'ice', 'circuit', 'crane', 'tanks']
 const defaults = {
+  ...desktopDefaults,
   volume: 0.55,
   muted: false,
   quiet: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -119,10 +122,11 @@ const defaults = {
   callSign: 'Pip',
   music: 0.25,
   runKey: 'F5',
-  stepKey: 'F8',
+  stepKey: desktop ? 'F10' : 'F8',
   paint: '#ff9026',
 }
 type Panel =
+  | 'Offline handbook'
   | 'Main Menu'
   | 'Settings'
   | 'Foundry report'
@@ -173,7 +177,7 @@ function PythonIcon() {
     </svg>
   )
 }
-const firstSlot = Number(localStorage.pipSlot) || 1
+let firstSlot = Number(localStorage.pipSlot) || 1
 function App({ start }: { start: Game }) {
   const game = useRef(start),
     g = game.current
@@ -186,6 +190,7 @@ function App({ start }: { start: Game }) {
   const [prefs, setPrefs] = useState<typeof defaults>(() => ({
     ...defaults,
     ...JSON.parse(localStorage.pipSettings || '{}'),
+    ...(!desktop ? { execution: 1 } : {}),
   }))
   const [panel, setPanel] = useState<Panel | null>(null),
     [note, setNote] = useState(''),
@@ -219,10 +224,24 @@ function App({ start }: { start: Game }) {
   const [playing, setPlaying] = useState(false)
   useEffect(() => {
     if (music.current) {
-      music.current.volume = prefs.music
+      music.current.volume = prefs.music * prefs.master
       music.current.muted = prefs.muted
     }
-  }, [prefs.music, prefs.muted])
+  }, [prefs.music, prefs.muted, prefs.master])
+  const [update, setUpdate] = useState(updateInfo)
+  const [handbook, setHandbook] = useState('')
+  const [banner, setBanner] = useState('')
+  useEffect(() => {
+    if (!banner) return
+    const id = setTimeout(() => setBanner(''), 3800)
+    return () => clearTimeout(id)
+  }, [banner])
+  useEffect(() => {
+    if (!desktop || prefs.muted || !prefs.ambient || !prefs.master) return
+    const waves = ocean()
+    waves.level(prefs.ambient * prefs.master)
+    return () => waves.stop()
+  }, [prefs.ambient, prefs.master, prefs.muted])
   useEffect(
     () => () => {
       if (track) URL.revokeObjectURL(track)
@@ -233,8 +252,10 @@ function App({ start }: { start: Game }) {
   const [pos, setPos] = useState({ lineNumber: 1, column: 1 })
   const [tab, setTab] = useState('Terminal'),
     [shrink, fold] = useState(false)
-  const [speed, setSpeed] = useState(1),
-    [zoom, setZoom] = useState(1)
+  const speed = prefs.execution
+  const [minimized, setMinimized] = useState(false)
+  const menuPaused = useRef(false)
+  const [zoom, setZoom] = useState(1)
   const [effect, setEffect] = useState({ id: 0, cmd: '', msg: '' })
   const checkpoint = useRef<Game | null>(null)
   const [chain, showChain] = useState(false)
@@ -273,21 +294,25 @@ function App({ start }: { start: Game }) {
   const assignment = assignments[g.mission - centerStart]
   const lab = assignment && chapter(assignment)
   const level = 1 + Math.floor(g.xp / 150)
-  const muted = prefs.muted ? 0 : prefs.volume
+  const muted = prefs.muted ? 0 : prefs.volume * prefs.master
   const live = useRef({ muted, slot, speed })
   live.current = { muted, slot, speed }
   const savedTimer = useRef(0)
+  const autoInterval = useRef(prefs.interval)
+  autoInterval.current = prefs.interval
   const switching = useRef(false)
   function persist() {
     if (switching.current) return
     clearTimeout(savedTimer.current)
+    savedTimer.current = 0
     void save(saveKey(live.current.slot, game.current), game.current).catch(() =>
       log('Save failed. Export your progress from the menu.', 'error'),
     )
   }
   function schedule() {
+    if (desktop && savedTimer.current) return
     clearTimeout(savedTimer.current)
-    savedTimer.current = window.setTimeout(persist, 250)
+    savedTimer.current = window.setTimeout(persist, desktop ? autoInterval.current * 1000 : 250)
   }
   function log(s: string, t: Tone = 'plain') {
     logChange((l) => [...l.slice(-179), [s, t]])
@@ -366,7 +391,8 @@ function App({ start }: { start: Game }) {
       const award = badges(game.current).find(([, end]) => end === game.current.mission + 1)
       if (award) log('Title earned · ' + award[2], 'ok')
     }
-    persist()
+    if (desktop && !won && cmd !== 'upgrade') schedule()
+    else persist()
   }
   useEffect(() => {
     persist()
@@ -436,12 +462,197 @@ function App({ start }: { start: Game }) {
   }, [])
   useEffect(() => {
     localStorage.pipSettings = JSON.stringify(prefs)
-  }, [prefs])
+    if (desktop)
+      void desktop
+        .settings(JSON.stringify({ slot, prefs }))
+        .catch(() => setBanner('Settings could not be saved.'))
+  }, [prefs, slot])
+  useEffect(() => {
+    if (!desktop) return
+    void desktop.ready()
+    if (prefs.autoCheck && updateInfo?.stage === 'idle') void desktop.updates('check')
+    if (recovered) log('Recovered your last verified backup.', 'warn')
+  }, [])
+  useEffect(() => {
+    if (!panel && !minimized && menuPaused.current) {
+      if (engine.current?.status === 'paused') engine.current.resume()
+      menuPaused.current = false
+    }
+  }, [panel, minimized])
+  useEffect(() => {
+    if (!desktop) return
+    const bridge = desktop
+    async function saveNow() {
+      if (switching.current) throw Error()
+      clearTimeout(savedTimer.current)
+      savedTimer.current = 0
+      await save(saveKey(slot, g), g)
+      await bridge.settings(JSON.stringify({ slot, prefs }))
+    }
+    function pauseForMenu() {
+      if (engine.current?.status === 'running') {
+        engine.current.pause()
+        menuPaused.current = true
+      }
+    }
+    async function command(cmd: string, data: unknown) {
+      switch (cmd) {
+        case 'flush':
+          setChain(false)
+          pauseForMenu()
+          try {
+            await saveNow()
+            await bridge.closeReady(true)
+          } catch {
+            menuPaused.current = false
+            await bridge.closeReady(false)
+          }
+          break
+        case 'manual':
+          await saveNow()
+          setBanner('Saved · Slot ' + slot)
+          break
+        case 'update': {
+          const info = data as typeof updateInfo
+          setUpdate(info)
+          if (info && ['available', 'ready'].includes(info.stage))
+            setBanner(info.message + ' Open Settings.')
+          break
+        }
+        case 'minimize':
+          setMinimized(!!data)
+          if (data) {
+            pauseForMenu()
+            persist()
+          }
+          break
+        case 'pause':
+          setChain(false)
+          if (panel) setPanel(null)
+          else {
+            pauseForMenu()
+            setPanel('Main Menu')
+          }
+          break
+        case 'settings':
+          pauseForMenu()
+          setPanel('Settings')
+          break
+        case 'guide':
+          pauseForMenu()
+          setPanel('Field Guide')
+          break
+        case 'manualDoc':
+          pauseForMenu()
+          setHandbook(await (await fetch('/manual.txt')).text())
+          setPanel('Offline handbook')
+          break
+        case 'slots':
+          pauseForMenu()
+          setPanel('Save Files')
+          break
+        case 'fullscreen':
+          options('display', prefs.display === 'Windowed' ? 'Fullscreen' : 'Windowed')
+          break
+        case 'shot':
+          setBanner('Saved in Screenshots · ' + (await bridge.screen()))
+          break
+        case 'script':
+          if (await bridge.export(program.name, program.code, false)) setBanner('Python file saved.')
+          break
+        case 'stop':
+          setChain(false)
+          menuPaused.current = false
+          if (busy) engine.current?.stop()
+          break
+        case 'run':
+          if (!panel) run()
+          break
+        case 'binding':
+          if (!panel && data === prefs.runKey) run()
+          if (!panel && data === prefs.stepKey) step()
+          break
+        case 'redo':
+        case 'undo':
+          if (document.activeElement?.closest('.editor'))
+            window.dispatchEvent(new CustomEvent('zta-edit', { detail: cmd }))
+          else document.execCommand(cmd)
+          break
+        case 'open':
+        case 'new': {
+          if (busy || panel) {
+            setBanner('Close the menu and stop the current run first.')
+            return
+          }
+          if (cmd === 'new') {
+            switchFile(g.programs.length)
+            return
+          }
+          const file = await bridge.pick('py')
+          if (!file || game.current !== g || engine.current?.status !== 'ready') return
+          if (file.text.length > 30000) {
+            setBanner('Script exceeds 30,000 characters.')
+            return
+          }
+          const base =
+            file.name
+              .slice(0, -3)
+              .toLowerCase()
+              .replace(/[^a-z0-9_]/g, '_')
+              .slice(0, 70) || 'imported'
+          let name = base + '.py',
+            i = 1
+          while (g.programs.some((p) => p.name === name)) name = base + '_' + i++ + '.py'
+          g.programs.push({ name, code: file.text })
+          switchFile(g.programs.length - 1)
+          break
+        }
+      }
+    }
+    const invoke = (cmd: string, data?: unknown) => {
+      void command(cmd, data).catch(() => setBanner('Action failed. Check disk space and file type.'))
+    }
+    const off = bridge.listen(invoke)
+    // Some keyboard layouts and automation drivers deliver DOM keys without native accelerators.
+    const capture = (e: KeyboardEvent) => {
+      if (e.altKey || e.defaultPrevented) return
+      const action =
+        e.ctrlKey || e.metaKey
+          ? (
+              {
+                s: e.shiftKey ? 'manual' : 'script',
+                o: 'open',
+                n: 'new',
+                y: 'redo',
+                z: e.shiftKey ? 'redo' : 'undo',
+                enter: 'run',
+              } as Record<string, string>
+            )[e.key.toLowerCase()]
+          : e.shiftKey && e.key === 'F5'
+            ? 'stop'
+            : e.key === prefs.stepKey || e.key === prefs.runKey
+              ? 'binding'
+              : ({ F11: 'fullscreen', F12: 'shot', Escape: 'pause' } as Record<string, string>)[e.key]
+      if (action) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat || action === 'undo' || action === 'redo') invoke(action, e.key)
+      }
+    }
+    window.addEventListener('keydown', capture, true)
+    return () => {
+      off()
+      window.removeEventListener('keydown', capture, true)
+    }
+  })
   useEffect(() => {
     if (output.current) output.current.scrollTop = output.current.scrollHeight
   }, [logs, tab, shrink])
   useEffect(() => {
-    if (panel === 'Save Files') void Promise.all([1, 2, 3].map(load)).then(setSlots)
+    if (panel === 'Save Files')
+      void Promise.all([1, 2, 3].map(load))
+        .then(setSlots)
+        .catch(() => setNote('A save is damaged. Original files are protected.'))
     if (panel === 'Game modes')
       void Promise.all(modes.map((_, i) => load(slot + 3 * i))).then((list) => {
         setSavedModes(list.flatMap((v, i) => (v ? [i] : [])))
@@ -477,7 +688,7 @@ function App({ start }: { start: Game }) {
     return () => clearTimeout(timer)
   }, [newKit])
   useEffect(() => {
-    if (!chain || status !== 'ready' || panel) return
+    if (!chain || status !== 'ready' || panel || minimized) return
     if (!g.done || !canChain(g) || !orbit || project) {
       setChain(false)
       return
@@ -491,7 +702,7 @@ function App({ start }: { start: Game }) {
       run(false, true)
     }, 900)
     return () => clearTimeout(timer)
-  }, [chain, status, panel, orbit, g.done, g.mission, project])
+  }, [chain, status, panel, orbit, g.done, g.mission, project, minimized])
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (panel && e.key === 'Tab') {
@@ -603,9 +814,10 @@ function App({ start }: { start: Game }) {
     if (switching.current) return
     switching.current = true
     clearTimeout(savedTimer.current)
+    savedTimer.current = 0
     if (busy) engine.current?.stop()
     try {
-      if (slot !== i || chosen.mode !== game.current.mode)
+      if (desktop || slot !== i || chosen.mode !== game.current.mode)
         await save(saveKey(slot, game.current), game.current)
       if (chosen.mode === 'Boss trials') {
         const prior = await load(saveKey(i, chosen))
@@ -614,7 +826,7 @@ function App({ start }: { start: Game }) {
             chosen.records['boss-' + id] = 1
         })
       }
-      await save(saveKey(i, chosen), chosen)
+      await save(saveKey(i, chosen), chosen, true)
     } catch {
       setNote('Could not write the save. Make sure browser storage is available.')
       return
@@ -819,6 +1031,8 @@ function App({ start }: { start: Game }) {
         )
       case 'Space manual':
         return <SpaceManual s={g.space} />
+      case 'Offline handbook':
+        return <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{handbook}</pre>
       case 'Python chart':
         return (
           <>
@@ -827,9 +1041,23 @@ function App({ start }: { start: Game }) {
               alt="Chart from your Python program"
               src={plot}
             />
-            <a className="wide" href={plot} download="chart.png">
-              Save chart as PNG
-            </a>
+            {desktop ? (
+              <button
+                className="wide"
+                onClick={() =>
+                  desktop!
+                    .chart(plot)
+                    .then(() => setNote('Chart saved in Projects.'))
+                    .catch(() => setNote('Chart export failed.'))
+                }
+              >
+                Save chart as PNG
+              </button>
+            ) : (
+              <a className="wide" href={plot} download="chart.png">
+                Save chart as PNG
+              </a>
+            )}
           </>
         )
       case 'Main Menu':
@@ -996,6 +1224,15 @@ function App({ start }: { start: Game }) {
       case 'Settings':
         return (
           <>
+            {desktop && (
+              <DesktopSettings
+                p={prefs}
+                change={(key, value) => setPrefs({ ...prefs, [key]: value })}
+                info={update}
+                busy={busy || chain}
+                postpone={() => setPanel(null)}
+              />
+            )}
             <label>
               Robot call sign
               <input
@@ -1100,7 +1337,7 @@ function App({ start }: { start: Game }) {
               <label key={k}>
                 {k === 'runKey' ? 'Run shortcut' : 'Step shortcut'}
                 <select value={prefs[k]} onChange={(e) => options(k, e.target.value)}>
-                  {['F2', 'F4', 'F5', 'F7', 'F8', 'F9'].map((key) => (
+                  {['F2', 'F4', 'F5', 'F7', 'F8', 'F9', ...(desktop ? ['F10'] : [])].map((key) => (
                     <option disabled={key === prefs[k === 'runKey' ? 'stepKey' : 'runKey']} key={key}>
                       {key}
                     </option>
@@ -1109,7 +1346,8 @@ function App({ start }: { start: Game }) {
               </label>
             ))}
             <p>
-              Ctrl + Enter or {prefs.runKey} to run · {prefs.stepKey} to step · Esc to close or stop
+              Ctrl + Enter or {prefs.runKey} to run · {prefs.stepKey} to step ·{' '}
+              {desktop ? 'Shift + F5 to stop · Esc to pause' : 'Esc to close or stop'}
             </p>
           </>
         )
@@ -1117,6 +1355,18 @@ function App({ start }: { start: Game }) {
         return (
           <>
             <p>Switch between three local campaigns. Empty slots begin a new island.</p>
+            {desktop && (
+              <button
+                className="wide"
+                onClick={() =>
+                  save(saveKey(slot, g), g)
+                    .then(() => setNote('Progress saved.'))
+                    .catch(() => setNote('Save failed.'))
+                }
+              >
+                Save progress now
+              </button>
+            )}
             {slots.map((s, i) => (
               <button
                 key={i}
@@ -1142,24 +1392,44 @@ function App({ start }: { start: Game }) {
                 >
                   <Download /> Export current save
                 </button>
-                <label className="wide import">
-                  <Upload /> Import into slot {slot}
-                  <input
-                    type="file"
-                    accept=".json"
-                    hidden
-                    onChange={async (e) => {
+                {desktop ? (
+                  <button
+                    className="wide"
+                    onClick={async () => {
                       try {
-                        const f = e.target.files?.[0]
-                        if (!f) return
-                        const next = parseSave(await f.text())
-                        if (window.confirm('Replace current slot with this save?')) openSave(slot, next)
+                        const file = await desktop!.pick('json')
+                        if (!file) return
+                        const next = parseSave(file.text)
+                        if (window.confirm('Replace current slot with this save?'))
+                          await openSave(slot, next)
                       } catch {
                         setNote('Invalid or incompatible save file.')
                       }
                     }}
-                  />
-                </label>
+                  >
+                    <Upload /> Import into slot {slot}
+                  </button>
+                ) : (
+                  <label className="wide import">
+                    <Upload /> Import into slot {slot}
+                    <input
+                      type="file"
+                      accept=".json"
+                      hidden
+                      onChange={async (e) => {
+                        try {
+                          const f = e.target.files?.[0]
+                          if (!f) return
+                          const next = parseSave(await f.text())
+                          if (window.confirm('Replace current slot with this save?'))
+                            openSave(slot, next)
+                        } catch {
+                          setNote('Invalid or incompatible save file.')
+                        }
+                      }}
+                    />
+                  </label>
+                )}
               </>
             )}
             {!g.mode &&
@@ -1673,6 +1943,10 @@ function App({ start }: { start: Game }) {
           ) : (
             <>
               <World
+                fps={desktop ? prefs.fps : 40}
+                particles={prefs.particles}
+                assistance={prefs.assistance}
+                quality={prefs.quality}
                 callSign={pilot}
                 game={g}
                 paint={prefs.paint}
@@ -1813,7 +2087,11 @@ function App({ start }: { start: Game }) {
                   </button>
                 )}
                 <div>
-                  <Btn title="Zoom out" disabled={zoom <= 0.7} onClick={() => setZoom((z) => z - 0.1)}>
+                  <Btn
+                    title="Zoom out"
+                    disabled={zoom <= 0.7}
+                    onClick={() => setZoom((z) => Math.max(0.7, z - 0.1 * prefs.sensitivity))}
+                  >
                     <Minus />
                   </Btn>
                   <Btn title="Reset zoom" onClick={() => setZoom(1)}>
@@ -1822,7 +2100,11 @@ function App({ start }: { start: Game }) {
                   <Btn
                     title="Zoom in"
                     disabled={zoom >= (skyView || foundry ? 1.05 : 1.3)}
-                    onClick={() => setZoom((z) => z + 0.1)}
+                    onClick={() =>
+                      setZoom((z) =>
+                        Math.min(skyView || foundry ? 1.1 : 1.3, z + 0.1 * prefs.sensitivity),
+                      )
+                    }
                   >
                     <Plus />
                   </Btn>
@@ -1952,7 +2234,13 @@ function App({ start }: { start: Game }) {
               ) : (
                 <button
                   className="hint"
+                  style={prefs.hintPolicy === 'Hidden' ? { display: 'none' } : undefined}
                   onClick={() => {
+                    if (
+                      prefs.hintPolicy === 'Ask first' &&
+                      !window.confirm('Reveal a hint for this mission?')
+                    )
+                      return
                     if (!hint) more()
                     setPanel('Mission Help')
                   }}
@@ -1992,7 +2280,7 @@ function App({ start }: { start: Game }) {
             <button className="guide" onClick={() => setPanel('Field Guide')}>
               <BookOpen /> Guide
             </button>
-            <Btn title="Export Python file" onClick={() => download(program.name, program.code)}>
+            <Btn title="Export Python file" onClick={() => download(program.name, program.code, false)}>
               <Download />
             </Btn>
             <Btn title="Expand editor" onClick={() => setFull(full ? '' : 'code')}>
@@ -2000,6 +2288,7 @@ function App({ start }: { start: Game }) {
             </Btn>
           </div>
           <Editor
+            preferences={prefs}
             key={session + '-' + g.active}
             code={program.code}
             cursor={setPos}
@@ -2061,7 +2350,7 @@ function App({ start }: { start: Game }) {
             <Btn
               title="Cycle execution speed"
               className="speed"
-              onClick={() => setSpeed(speed === 4 ? 0.5 : speed * 2)}
+              onClick={() => options('execution', speed === 4 ? 0.5 : speed * 2)}
             >
               <FastForward />
               {speed}× <ChevronDown />
@@ -2187,11 +2476,16 @@ function App({ start }: { start: Game }) {
               Python {status === 'ready' ? 'ready' : status}
             </span>
             <span className="spacer" />
-            Ln {pos.lineNumber}, Col {pos.column} <span>Spaces: 4</span>
+            Ln {pos.lineNumber}, Col {pos.column} <span>Spaces: {prefs.tabSize}</span>
             <span>UTF-8</span>
           </footer>
         </aside>
       </main>
+      {banner && (
+        <div role="status" className="kitFlash" style={{ position: 'fixed', zIndex: 1000 }}>
+          {banner}
+        </div>
+      )}
       {panel && (
         <div
           className="overlay"
@@ -2217,7 +2511,25 @@ function App({ start }: { start: Game }) {
   )
 }
 const mount = createRoot(document.getElementById('root')!)
-load(firstSlot)
-  .then((g) => mount.render(<App start={g || fresh()} />))
-  .catch(() => mount.render(<App start={fresh()} />))
-if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js')
+async function startGame() {
+  if (desktop) {
+    await restoreDesktop()
+    firstSlot = Number(localStorage.pipSlot) || 1
+  }
+  const g = await load(firstSlot)
+  mount.render(<App start={g || fresh()} />)
+}
+void startGame().catch(() =>
+  mount.render(
+    desktop ? (
+      <div style={{ color: 'white', padding: 48 }}>
+        Could not open this slot. Your existing files are protected. Check Game data in the View menu and
+        follow the recovery instructions.
+      </div>
+    ) : (
+      <App start={fresh()} />
+    ),
+  ),
+)
+if (!desktop && import.meta.env.PROD && 'serviceWorker' in navigator)
+  void navigator.serviceWorker.register('/sw.js')

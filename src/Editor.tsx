@@ -53,6 +53,7 @@ type Props = {
   lock: boolean
   font: number
   suggest: boolean
+  preferences: { theme: string; family: string; tabSize: number; numbering: boolean; wrap: boolean }
 }
 export default function Editor(p: Props) {
   const root = useRef<HTMLDivElement>(null),
@@ -88,15 +89,30 @@ export default function Editor(p: Props) {
       quickSuggestions: p.suggest,
     }))
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => props.current.run())
+    const edit = (ev: Event) => {
+      if (ed.hasTextFocus()) ed.trigger('desktop', (ev as CustomEvent).detail, null)
+    }
+    window.addEventListener('zta-edit', edit)
     ed.onDidChangeModelContent(() => props.current.onEdit(ed.getValue()))
     ed.onDidChangeCursorPosition((e) => props.current.cursor(e.position))
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
     return () => {
       const model = ed.getModel()
+      window.removeEventListener('zta-edit', edit)
       ed.dispose()
       model?.dispose()
     }
   }, [])
+  useEffect(() => {
+    const { family, theme, numbering, wrap, tabSize } = p.preferences
+    monaco.editor.setTheme(theme)
+    ref.current?.getModel()?.updateOptions({ tabSize, indentSize: tabSize, insertSpaces: true })
+    ref.current?.updateOptions({
+      fontFamily: '"' + family + '", monospace',
+      wordWrap: wrap ? 'on' : 'off',
+      lineNumbers: numbering ? 'on' : 'off',
+    })
+  }, [p.preferences])
   useEffect(() => {
     ref.current?.updateOptions({
       readOnly: p.lock,
