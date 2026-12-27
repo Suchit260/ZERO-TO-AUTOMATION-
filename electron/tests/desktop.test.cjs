@@ -44,13 +44,11 @@ test(
   'offline desktop, native files, Python, hotkeys, close and recovery',
   { timeout: 210000 },
   async (t) => {
-    const dir = profile(),
-      exe = process.env.ZTA_TEST_EXE
+    const dir = profile()
     async function launch() {
       const start = Date.now()
       const app = await _electron.launch({
-        executablePath: exe || require('electron'),
-        args: [...(exe ? [] : [base]), '--user-data-dir=' + dir],
+        args: [base, '--user-data-dir=' + dir],
         timeout: 65000,
       })
       const page = await app.firstWindow()
@@ -63,7 +61,7 @@ test(
       assert.equal(path.resolve(actual), path.resolve(dir))
       await page.context().setOffline(true)
       await expect(page.locator('.ready')).toBeVisible({ timeout: 45000 })
-      console.log('Ready in', Date.now() - start, 'ms', exe ? 'packaged' : 'development')
+      console.log('Ready in', Date.now() - start, 'ms', 'development')
       return { app, page }
     }
     let app, page

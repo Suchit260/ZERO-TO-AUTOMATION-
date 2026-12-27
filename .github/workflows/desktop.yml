@@ -42,7 +42,7 @@ jobs:
       - run: npm run desktop:build
       - name: Exercise desktop runtime offline
         if: runner.os == 'Windows'
-        run: node --test electron/tests/desktop.test.cjs
+        run: node electron/scripts/test.cjs
       - name: Package without publishing
         run: npm --prefix electron run ${{ matrix.platform }}
         env:

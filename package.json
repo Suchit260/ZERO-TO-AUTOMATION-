@@ -14,7 +14,7 @@
     "desktop:linux": "npm run desktop:build && npm --prefix electron run linux",
     "desktop:mac": "npm run desktop:build && npm --prefix electron run mac",
     "desktop:portable": "npm run desktop:build && npm --prefix electron run portable",
-    "desktop:test": "npm run desktop:build && node --test electron/tests/*.test.cjs",
+    "desktop:test": "npm run desktop:build && node electron/scripts/test.cjs",
     "build": "tsc && vite build && node cache.mjs",
     "preview": "vite preview",
     "e2e": "playwright test",
