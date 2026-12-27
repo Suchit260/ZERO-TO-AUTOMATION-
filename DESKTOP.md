@@ -4,8 +4,12 @@
 
 Choose one file from the Windows build artifact. Extract the artifact ZIP before opening either file.
 
-- **Zero-To-Automation-Setup-1.0.0-x64.exe** installs the game with a Start menu entry, desktop shortcut and uninstaller. Choose the per-user installation for a personal PC.
-- **Zero-To-Automation-Portable-1.0.0-x64.exe** runs without installation. Allow time for extraction on launch. Saves live in your Windows user profile, so copying this executable alone to a different PC does not transfer progress.
+- **Zero-To-Automation-Setup-1.0.1-x64.exe** installs the game with a Start menu entry, desktop shortcut and uninstaller. Choose the per-user installation for a personal PC.
+- **Zero-To-Automation-Portable-1.0.1-x64.exe** runs without installation. Allow time for extraction on launch. Saves live in your Windows user profile, so copying this executable alone to a different PC does not transfer progress.
+
+Close the game before upgrading. The default per-user directory is `%LOCALAPPDATA%\Programs\ZERO TO AUTOMATION`. Setup grants Windows sandboxed applications read and execute access to that game folder and its contents. It leaves the parent, custom locations and player data alone. If moving from a custom folder, select the default game directory in setup.
+
+Windows uses software rendering by default. To try hardware acceleration, enable **View → Hardware acceleration (restart required)**, quit normally and reopen the game. A GPU failure or interrupted accelerated launch returns the next session to software rendering. This choice is local to the Windows profile.
 
 The default builds are unsigned. Check the file source and compare `Get-FileHash -Algorithm SHA256 -LiteralPath <file>` with the supplied SHA256-win.txt. An unsigned build may trigger SmartScreen or be blocked by organizational policy. Do not disable Windows security. Ask the publisher for a signed build if your device requires one.
 
@@ -58,6 +62,8 @@ Eligible installed copies show version and check controls in Settings. Check at 
 
 ## Troubleshooting
 
+- **Windows launch failure** — If an earlier build closes immediately, reinstall 1.0.1 in the default per-user directory. If access cannot be granted, choose a dedicated game folder under Games. Keep Electron's sandbox enabled.
+- **Graphics issues** — Leave hardware acceleration unchecked and restart. The desktop log records the rendering mode and unexpected GPU exits. The software path can still have a Chromium process named GPU.
 - **Python stalls** — Stop with Shift+F5, then run again. Retry restarts a failed interpreter. Leave the application open while the local science libraries initialize.
 - **Damaged saves** — A failed integrity check causes the game to try verified backups. A newer format or irrecoverable slot is protected. Close the game and copy the whole data directory before attempting recovery. Restore a known good copy of the matching slot from Backups to Saves under the original slot filename. For a newer format install the appropriate newer game instead.
 - **Save or close fails** — Check available space, write permissions and desktop.log. Export the campaign to a writable folder before restarting.

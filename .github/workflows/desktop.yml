@@ -52,11 +52,16 @@ jobs:
         run: |
           lipo release/mac-universal/*.app/Contents/MacOS/* -verify_arch x86_64 arm64
           hdiutil verify release/*.dmg
-      - name: Test packaged Windows application
+      - name: Install for the current user and test Windows sandbox access offline
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $env:ZTA_TEST_EXE=(Resolve-Path -LiteralPath 'release/win-unpacked/ZERO TO AUTOMATION.exe').Path
+          $setup = Get-ChildItem -LiteralPath release -Filter '*-Setup-*-x64.exe'
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S','/currentuser' -Wait -PassThru -WindowStyle Hidden
+          if ($install.ExitCode -ne 0) { throw "Setup failed with code $($install.ExitCode)" }
+          $root = Join-Path $env:LOCALAPPDATA 'Programs\ZERO TO AUTOMATION'
+          ./electron/scripts/check-install.ps1 -InstallDir $root
+          $env:ZTA_TEST_EXE = Join-Path $root 'ZERO TO AUTOMATION.exe'
           node --test electron/tests/packaged.cjs
       - run: node electron/scripts/checksums.cjs ${{ matrix.platform }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

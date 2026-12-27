@@ -6,8 +6,33 @@ const fs = require('node:fs'),
   path = require('node:path'),
   os = require('node:os')
 const { Storage } = require('../out/storage')
+const { WindowsGraphics } = require('../out/graphics')
 const base = path.resolve(__dirname, '..')
 const profile = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zta-test-'))
+test('Windows acceleration is opt-in and recovers from GPU or startup failure', () => {
+  const dir = profile()
+  const initial = new WindowsGraphics(dir)
+  assert.equal(initial.accelerated, false)
+  initial.requested = true
+  initial.cleanQuit()
+  const normal = new WindowsGraphics(dir)
+  assert.equal(normal.accelerated, true)
+  normal.cleanQuit()
+  const crashed = new WindowsGraphics(dir)
+  assert.equal(crashed.accelerated, true)
+  crashed.gpuFailure()
+  assert.equal(crashed.requested, false)
+  crashed.cleanQuit()
+  const recovered = new WindowsGraphics(dir)
+  assert.equal(recovered.accelerated, false)
+  recovered.requested = true
+  recovered.cleanQuit()
+  assert.equal(new WindowsGraphics(dir).accelerated, true)
+  // Simulate an interrupted accelerated launch with no clean quit.
+  assert.equal(new WindowsGraphics(dir).accelerated, false)
+  fs.writeFileSync(path.join(dir, 'Settings', 'graphics.txt'), 'invalid')
+  assert.equal(new WindowsGraphics(dir).accelerated, false)
+})
 test('native storage rotates, recovers and protects damaged or newer files', async () => {
   const db = new Storage(profile())
   const data = (i) =>
@@ -59,6 +84,13 @@ test(
       page.on('pageerror', (e) => console.log(e.message))
       const actual = await app.evaluate(({ app }) => app.getPath('userData'))
       assert.equal(path.resolve(actual), path.resolve(dir))
+      if (process.platform === 'win32') {
+        const graphics = await app.evaluate(({ app, Menu }) => [
+          app.isHardwareAccelerationEnabled(),
+          Menu.getApplicationMenu().getMenuItemById('hardware').checked,
+        ])
+        assert.deepEqual(graphics, [false, false])
+      }
       await page.context().setOffline(true)
       await expect(page.locator('.ready')).toBeVisible({ timeout: 45000 })
       console.log('Ready in', Date.now() - start, 'ms', 'development')
@@ -164,6 +196,7 @@ test(
         ],
       })
     }, dir)
+    await expect(page.locator('.scroll .active')).toContainText('script1')
     await press('Control+s')
     await expect.poll(() => fs.existsSync(path.join(dir, 'script1.py'))).toBe(true)
     assert.match(fs.readFileSync(path.join(dir, 'script1.py'), 'utf8'), /OFFLINE/)
@@ -233,7 +266,19 @@ test(
     ;({ app, page } = await launch())
     await expect(page.locator('.console')).toContainText('Recovered your last verified backup.')
     await expect(page.getByTitle('wood')).toHaveText('4')
+    if (process.platform === 'win32') {
+      const result = await app.evaluate(({ app, Menu }) => {
+        const item = Menu.getApplicationMenu().getMenuItemById('hardware')
+        item.click()
+        const selected = item.checked
+        // Exercise our recovery handler without crashing a real graphics driver.
+        app.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed', exitCode: 123 })
+        return [selected, item.checked, item.enabled]
+      })
+      assert.deepEqual(result, [true, false, false])
+    }
     await app.close()
     app = null
+    if (process.platform === 'win32') assert.equal(new WindowsGraphics(dir).accelerated, false)
   },
 )

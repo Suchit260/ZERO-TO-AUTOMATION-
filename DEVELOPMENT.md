@@ -1,6 +1,16 @@
 # Development log
 
-### Desktop distribution checks
+## Windows 1.0.1
+
+The 1.0.0 default per-user install inherited AppContainer entries that prevented Electron's sandbox from reading its own files. Setup now grants the Windows ALL APPLICATION PACKAGES group inheritable read/execute rights only on the default per-user game directory. A setup error stops the installer if the grant fails. The Windows workflow runs the actual installer, checks the directory, executable, ICU data and app archive permissions, then runs the installed binary in isolated profiles.
+
+On the test laptop, three accelerated 1.0.0 launches reported four unexpected GPU exits in total. Three comparable launches with acceleration disabled reported zero. Windows now defaults to software rendering before Electron becomes ready. The View menu supports opting in to acceleration. An accelerated session consumes the preference at startup and restores it on clean exit only if the GPU stayed healthy. macOS and Linux keep their existing graphics settings.
+
+Upgrading to the default location preserved the save hashes and parent directory permissions. Both shortcuts pointed to the upgraded executable. Seven offline 1.0.1 launches reported no GPU failures. The checks included three launches with a deliberate damaged test save, then a second recovery run and a playthrough of the mode selectors, editor, interruption, science imports, SQL, fullscreen and world movement. The three desktop tests exercise the recovery policy, native storage and development-mode controls. The 25 simulation tests passed. The development test checks the active script before exporting after a run where the wrong tab was saved.
+
+The 1.0.1 portable executable launched directly from Games, ran the opening command offline, saved and closed with exit code 0. The development suite also toggled the native acceleration menu, simulated a GPU failure notification and verified the next session would use software. Two subsequent script export tests selected and saved the expected file.
+
+### Earlier desktop distribution checks
 
 Windows and Linux uploaded installers and checksums for 680ea34. Windows passed both offline launch suites. GitHub cancelled the macOS job before checkout because it could not allocate a hosted ARM runner. The workflow now requests an Intel Mac and builds a universal DMG for both architectures. Packaging checks are separate from gameplay tests on a physical Mac.
 

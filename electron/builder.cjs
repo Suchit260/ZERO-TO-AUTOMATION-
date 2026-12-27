@@ -19,6 +19,7 @@ module.exports = {
     ...(signed ? { publisherName: publisher, verifyUpdateCodeSignature: true } : {}),
   },
   nsis: {
+    include: '../build/installer.nsh',
     oneClick: false,
     perMachine: false,
     allowToChangeInstallationDirectory: true,

@@ -3,19 +3,48 @@ import { join, extname } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { Storage } from './storage'
 import { connect, origin } from './ipc'
+import { WindowsGraphics } from './graphics'
 
 app.setName('ZERO TO AUTOMATION')
 app.setAppUserModelId('io.github.suchit260.zerotoautomation')
 app.enableSandbox()
+let graphics: WindowsGraphics | undefined
+let graphicsLog: ((message: string) => void) | undefined
 if (!app.requestSingleInstanceLock()) app.quit()
-else
+else {
+  if (process.platform === 'win32') {
+    graphics = new WindowsGraphics(app.getPath('userData'))
+    if (!graphics.accelerated) app.disableHardwareAcceleration()
+    app.on('child-process-gone', (_, details) => {
+      if (details.type !== 'GPU' || details.reason === 'clean-exit') return
+      graphics!.gpuFailure()
+      const item = Menu.getApplicationMenu()?.getMenuItemById('hardware')
+      if (item) {
+        item.checked = false
+        item.enabled = false
+        item.label = 'GPU stopped — software rendering on next launch'
+      }
+      const report = `GPU exit ${details.reason} ${details.exitCode}`
+      graphicsLog?.(report)
+      console.error(report)
+    })
+    app.on('will-quit', () => {
+      try {
+        graphics!.cleanQuit()
+      } catch {
+        console.error('Could not persist hardware acceleration preference')
+      }
+    })
+  }
   void app
     .whenReady()
     .then(start)
     .catch((e) => {
+      if (graphics) graphics.requested = false
       dialog.showErrorBox('Launch failed', String(e))
       app.quit()
     })
+}
 app.on('window-all-closed', () => app.quit())
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -37,6 +66,10 @@ const csp =
 async function start() {
   const root = join(app.getAppPath(), 'game')
   const db = new Storage(app.getPath('userData'))
+  if (graphics) {
+    graphicsLog = (message) => db.log(message)
+    if (graphics.failed) db.log('GPU exit during startup')
+  }
   const ses = session.defaultSession
   ses.setPermissionRequestHandler((_w, _p, cb) => cb(false))
   ses.setPermissionCheckHandler(() => false)
@@ -154,6 +187,20 @@ async function start() {
         label: 'View',
         submenu: [
           action('Toggle fullscreen', 'fullscreen', 'F11'),
+          ...(graphics
+            ? [
+                {
+                  id: 'hardware',
+                  label: 'Hardware acceleration (restart required)',
+                  type: 'checkbox' as const,
+                  enabled: !graphics.failed,
+                  checked: graphics.requested,
+                  click: (item: Electron.MenuItem) => {
+                    graphics!.requested = item.checked
+                  },
+                },
+              ]
+            : []),
           action('Take screenshot', 'shot', 'F12'),
           { label: 'Open data folder', click: () => void shell.openPath(db.root) },
         ],
@@ -194,4 +241,6 @@ async function start() {
   win.once('ready-to-show', () => win.show())
   await win.loadURL(origin + '/')
   db.log('Booted ' + app.getVersion())
+  if (graphics)
+    db.log('Windows rendering: ' + (graphics.accelerated ? 'hardware requested' : 'software'))
 }
