@@ -21,7 +21,7 @@ jobs:
         include:
           - { runner: windows-latest, platform: win }
           - { runner: ubuntu-24.04, platform: linux }
-          - { runner: macos-latest, platform: mac }
+          - { runner: macos-15-intel, platform: mac }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
@@ -47,6 +47,11 @@ jobs:
         run: npm --prefix electron run ${{ matrix.platform }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify universal Mac application and disk image
+        if: runner.os == 'macOS'
+        run: |
+          lipo release/mac-universal/*.app/Contents/MacOS/* -verify_arch x86_64 arm64
+          hdiutil verify release/*.dmg
       - name: Test packaged Windows application
         if: runner.os == 'Windows'
         shell: pwsh

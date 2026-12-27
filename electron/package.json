@@ -12,7 +12,7 @@
     "win":"electron-builder --config builder.cjs --win nsis portable --x64 --publish never",
     "portable":"electron-builder --config builder.cjs --win portable --x64 --publish never",
     "linux":"electron-builder --config builder.cjs --linux AppImage deb --x64 --publish never",
-    "mac":"electron-builder --config builder.cjs --mac dmg --publish never"
+    "mac":"electron-builder --config builder.cjs --mac dmg --universal --publish never"
   },
   "dependencies": {
     "electron-updater": "6.8.11"

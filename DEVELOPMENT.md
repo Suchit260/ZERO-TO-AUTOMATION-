@@ -1,5 +1,9 @@
 # Development log
 
+### Desktop distribution checks
+
+Windows and Linux uploaded installers and checksums for 680ea34. Windows passed both offline launch suites. GitHub cancelled the macOS job before checkout because it could not allocate a hosted ARM runner. The workflow now requests an Intel Mac and builds a universal DMG for both architectures. Packaging checks are separate from gameplay tests on a physical Mac.
+
 ## Desktop integration
 
 The repository supplied for the desktop conversion was empty. The existing web game was preserved on main at af5e58e before branching. Electron has its own locked dependencies and uses the Vite production assets with a packaged handbook. The application does not start a server. The sandboxed renderer receives a narrow preload bridge. Game code and the Python worker have no direct Node integration.
