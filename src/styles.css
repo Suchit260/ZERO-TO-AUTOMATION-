@@ -53,6 +53,7 @@ button:active:not(:disabled) {
   transform: translateY(1px);
 }
 button:focus-visible,
+.desktop-downloads a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: -2px;
@@ -106,6 +107,7 @@ svg.brand {
 }
 .level {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 12px;
   border-left: 1px solid #354052;
@@ -139,7 +141,7 @@ nav button {
   font-size: 15px;
   position: relative;
 }
-nav button:nth-child(n + 4) {
+nav button:nth-last-child(-n + 3) {
   color: #bdc8d8;
   padding: 0 9px;
 }
@@ -152,6 +154,92 @@ nav .divider {
   background: #323d51;
   width: 1px;
   margin: 0 11px;
+}
+nav .download-game {
+  margin-left: 6px;
+  gap: 7px;
+  background: #173237;
+  border: 1px solid #34706d;
+  color: #93f0d8;
+}
+nav .download-game:hover:not(:disabled) {
+  background: #24504e;
+}
+nav .download-game svg {
+  width: 17px;
+  height: 17px;
+}
+header .horizon {
+  min-width: 0;
+}
+header .horizon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desktop-downloads a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #96e9d8;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 36px;
+  text-underline-offset: 3px;
+}
+.download-intro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.download-intro strong {
+  font-size: 18px;
+}
+.desktop-downloads .download-intro p {
+  margin: 2px 0 0;
+}
+.desktop-downloads .windows-setup {
+  background: var(--gold);
+  color: #191b22;
+  border-radius: 8px;
+  box-shadow: 0 3px #bc6022;
+  text-decoration: none;
+  gap: 14px;
+  padding: 13px 7px;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.desktop-downloads .windows-setup:focus-visible {
+  outline-color: #161b26;
+  outline-offset: -4px;
+}
+.windows-setup:hover {
+  background: #ffba67;
+}
+.desktop-downloads a.windows-setup small {
+  display: block;
+  color: inherit;
+  font: 600 12px var(--mono);
+  margin-top: 3px;
+}
+.other-builds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.other-builds a {
+  background: #232d3e;
+  border: 1px solid #39455a;
+  border-radius: 6px;
+  color: #e2e7f3;
+  min-height: 42px;
+  text-decoration: none;
+}
+.other-builds a:hover {
+  border-color: #93f0d8;
 }
 .ping {
   width: 7px;
@@ -1026,7 +1114,7 @@ summary {
     height: 21vh;
   }
 }
-@media (max-width: 1150px) {
+@media (max-width: 1440px) {
   header {
     gap: 16px;
     padding: 0 16px;
@@ -1041,6 +1129,8 @@ summary {
     padding: 0 7px;
     font-size: 14px;
   }
+}
+@media (max-width: 1150px) {
   .hud {
     gap: 6px;
   }
@@ -1144,12 +1234,12 @@ summary {
     gap: 0;
   }
   nav .divider,
-  nav button:nth-child(4),
-  nav button:nth-child(5) {
+  nav button:nth-last-child(3),
+  nav button:nth-last-child(2) {
     display: none;
   }
   svg.brand {
-    width: clamp(176px, 43vw, 246px);
+    width: clamp(120px, 43vw, 246px);
   }
   main {
     flex-direction: column;
@@ -1213,5 +1303,26 @@ summary {
   }
   .paneTabs button {
     padding: 0 6px;
+  }
+}
+@media (max-width: 550px), (min-width: 781px) and (max-width: 850px) {
+  nav .download-game span {
+    display: none;
+  }
+  nav .download-game {
+    padding: 0 8px;
+    margin-left: 0;
+  }
+}
+@media (max-width: 375px) {
+  header .logo img {
+    display: none;
+  }
+  .desktop-downloads .windows-setup {
+    gap: 7px;
+    font-size: 15px;
+  }
+  .desktop-downloads a.windows-setup small {
+    font-size: 11px;
   }
 }

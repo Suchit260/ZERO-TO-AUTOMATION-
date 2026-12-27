@@ -641,6 +641,43 @@ test('survey score, JSON round trip and restore', async ({ page: p }) => {
   await p.reload()
   await expect(p.locator('.coords')).toContainText('4, 4')
 })
+test('desktop downloads stay accessible and link to the published installers', async ({ page: p }) => {
+  const open = p.getByRole('navigation').getByRole('button', { name: 'Download desktop game' })
+  const dialog = p.getByRole('dialog', { name: 'Download desktop game' })
+  const release = 'https://github.com/Suchit260/ZERO-TO-AUTOMATION-/releases'
+  for (const width of [320, 390, 768, 800, 960, 1024, 1201, 1280, 1366, 1920]) {
+    await p.setViewportSize({ width, height: 768 })
+    await expect(open).toBeInViewport({ ratio: 1 })
+    expect(
+      await p.locator('header').evaluate((h) => h.scrollWidth <= h.clientWidth + 1),
+      String(width),
+    ).toBe(true)
+  }
+  await open.click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('unsigned')
+  const files = [
+    'Setup-1.0.1-x64.exe',
+    'Portable-1.0.1-x64.exe',
+    '1.0.1-universal.dmg',
+    '1.0.1-x86_64.AppImage',
+    '1.0.1-amd64.deb',
+  ]
+  expect(
+    await dialog.locator('a[download]').evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+  ).toEqual(files.map((file) => release + '/download/v1.0.1/Zero-To-Automation-' + file))
+  await expect(dialog.getByRole('link', { name: /Release notes/ })).toHaveAttribute(
+    'href',
+    release + '/tag/v1.0.1',
+  )
+  await p.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await p.setViewportSize({ width: 360, height: 640 })
+  await p.getByTitle('Open menu').click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Download desktop game' }).click()
+  await expect(dialog.getByRole('link', { name: /Download for Windows/ })).toBeInViewport()
+  expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
+})
 test('desktop layouts, panels and Python export', async ({ page: p }) => {
   for (const [width, height] of [
     [1024, 768],

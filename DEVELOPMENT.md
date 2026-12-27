@@ -1,5 +1,11 @@
 # Development log
 
+## Public desktop downloads
+
+The [web game](https://zero-to-automation.vercel.app/) offers **Download** in the header and **Download desktop game** in the main menu. The desktop app hides both controls. GitHub hosts the five [v1.0.1 builds and checksums](https://github.com/Suchit260/ZERO-TO-AUTOMATION-/releases/tag/v1.0.1). None of the installers are part of the web game's offline cache.
+
+For the next release, publish and verify the assets before updating the version in `src/DesktopDownloads.tsx`, the download size, README links and expected filenames in `tests/game.spec.ts`. Check the live Windows download against the release checksum. The Chrome test covers responsive layout, keyboard focus and link destinations. The Electron test checks that the download control stays hidden.
+
 ## Windows 1.0.1
 
 The 1.0.0 default per-user install inherited AppContainer entries that prevented Electron's sandbox from reading its own files. Setup now grants the Windows ALL APPLICATION PACKAGES group inheritable read/execute rights only on the default per-user game directory. A setup error stops the installer if the grant fails. The Windows workflow runs the actual installer, checks the directory, executable, ICU data and app archive permissions, then runs the installed binary in isolated profiles.
@@ -178,4 +184,4 @@ Run the test commands in [README.md](README.md). Unit tests cover mission reward
 - The Python worker caps work, hides browser capabilities and validates robot calls. It has no independently enforced per-script memory quota. Large allocations or native routines can exhaust browser resources. Treat this build as a local learning tool for trusted code. A hostile-code sandbox would need further isolation and auditing. Saves are user-controlled and editable.
 - The offline cache requires an initial completed production load. Private browsing, storage eviction and clearing site data can remove saves or cached assets. The Monaco bundle triggers a build size advisory. Only desktop Chrome has been tested.
 - The colony economy uses a five-planet network. Endless play grows demand and moves a production disruption each round. New expedition seeds vary field layouts. Creative supports up to 8 × 8 rover maps, six crystals and two drive types. It does not provide a general-purpose scripting language for custom game rules.
-- Future work includes broader browser and screen-reader testing, learner playtests for the long expedition sequence and further accessibility tuning. This build has no public deployment.
+- Future work includes broader browser and screen-reader testing, learner playtests for the long expedition sequence and further accessibility tuning.

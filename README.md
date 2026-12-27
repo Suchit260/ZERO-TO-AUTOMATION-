@@ -2,6 +2,8 @@
 
 Program Pip, a small salvage robot, to rebuild a settlement after a crash. The 150-mission campaign starts with one line of Python and ends with five colonies that must sustain one another. The game runs locally and keeps working offline after the first complete cache.
 
+[Play in your browser](https://zero-to-automation.vercel.app/) or [download the Windows x64 installer](https://github.com/Suchit260/ZERO-TO-AUTOMATION-/releases/download/v1.0.1/Zero-To-Automation-Setup-1.0.1-x64.exe) (140 MiB). The [v1.0.1 release](https://github.com/Suchit260/ZERO-TO-AUTOMATION-/releases/tag/v1.0.1) also includes portable Windows, macOS and Linux builds and checksums. The builds are unsigned, so your system may show a warning.
+
 ## Play locally
 
 For the standalone game see [Desktop installation, controls, development and releases](DESKTOP.md). Windows users can choose the x64 setup or portable executable. Both include the offline game and Python runtime. Desktop builds run from the same source as this web version. The web build needs only the root dependencies.

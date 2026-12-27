@@ -93,6 +93,7 @@ test(
       }
       await page.context().setOffline(true)
       await expect(page.locator('.ready')).toBeVisible({ timeout: 45000 })
+      await expect(page.getByRole('button', { name: 'Download desktop game' })).toHaveCount(0)
       console.log('Ready in', Date.now() - start, 'ms', 'development')
       return { app, page }
     }

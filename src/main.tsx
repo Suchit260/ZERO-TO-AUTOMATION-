@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useReducer, type ReactNode } from 'react'
 import { desktop, desktopDefaults, restoreDesktop, updateInfo, recovered, ocean } from './desktop'
 import { DesktopSettings } from './DesktopOptions'
+import { DesktopDownloads } from './DesktopDownloads'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -126,6 +127,7 @@ const defaults = {
   paint: '#ff9026',
 }
 type Panel =
+  | 'Download desktop game'
   | 'Offline handbook'
   | 'Main Menu'
   | 'Settings'
@@ -1060,6 +1062,8 @@ function App({ start }: { start: Game }) {
             )}
           </>
         )
+      case 'Download desktop game':
+        return !desktop && <DesktopDownloads />
       case 'Main Menu':
         return (
           <>
@@ -1074,6 +1078,11 @@ function App({ start }: { start: Game }) {
             <button className="primary wide" onClick={() => setPanel(null)}>
               <Play /> Resume game
             </button>
+            {!desktop && (
+              <button className="wide" onClick={() => setPanel('Download desktop game')}>
+                <Download /> Download desktop game
+              </button>
+            )}
             <button className="wide" disabled={busy} onClick={() => setPanel('Game modes')}>
               Game modes
             </button>
@@ -1869,7 +1878,7 @@ function App({ start }: { start: Game }) {
         {!g.mode && (
           <button className="horizon" onClick={() => setPanel('Mission Log')}>
             <Trophy size={16} />
-            {horizon(g, pilot)}
+            <span>{horizon(g, pilot)}</span>
           </button>
         )}
         <nav>
@@ -1882,6 +1891,17 @@ function App({ start }: { start: Game }) {
               (u) => !g.mods.includes(u.id) && canPay(g, u.cost) && !prerequisite(g, u.id),
             ) && <i className="ping" />}
           </button>
+          {!desktop && (
+            <Btn
+              title="Download desktop game"
+              className="download-game"
+              aria-haspopup="dialog"
+              onClick={() => setPanel('Download desktop game')}
+            >
+              <Download aria-hidden="true" />
+              <span>Download</span>
+            </Btn>
+          )}
           <span className="divider" />
           <Btn title={prefs.muted ? 'Unmute' : 'Mute'} onClick={() => options('muted', !prefs.muted)}>
             {prefs.muted ? <VolumeX /> : <Volume2 />}
